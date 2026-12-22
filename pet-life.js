@@ -21,8 +21,10 @@ export class Life{
     if(this.act?.hopped||this.lift>.05){ // primeiro desce da banheira/cama
       const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;return;
     }
-    this.act={sec:6,...act,phase:'go',left:act.sec??6};this.ask=null;this.exit=null;this.label=act.label;
-    const sp=act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
+    this.act={sec:6,...act,phase:'go',left:act.sec??6};
+    // cada pet usa um canto da cama, para não dormirem um dentro do outro
+    if(this.act.sleeping&&this.off)this.act.spot={...act.spot,x:act.spot.x+this.off};this.ask=null;this.exit=null;this.label=act.label;
+    const sp=this.act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
   }
   stop(){this.act=null;this.ask=null;this.exit=null;this.lift=0;this.a.idle();this.wait=rnd(1,3);this.label='parado'}
   finish(){const a=this.act;a.onEnd?.();if(this.act!==a)return;
@@ -48,6 +50,9 @@ export class Life{
       this.start({label:'trazendo a bola',spot:{x:-4,z:7,yaw:0},carry:true,perform:'ask',sec:8,ask:'🎾',need:'fun'})}};
     return explore;
   }
+  special(spot){const g={dog:['fazendo festa só pra você','love'],cat:['amassando pãozinho pra você','knead'],rabbit:['pulando de alegria','jump'],
+      hamster:['dividindo a comida com você','eat'],cockatiel:['cantando a música de vocês','sing'],bee:['fazendo a dança da abelha','play']}[this.kind];
+    return {label:g[0],spot,perform:g[1],sec:7,onBegin:()=>this.h.fx('heart')}}
   decide(){
     const s=this.s,t=this.t,list=[];
     const add=(id,w,cd,make)=>{if(w>0&&!(this.cool[id]>this.time))list.push({id,w,cd,make})};
@@ -63,6 +68,14 @@ export class Life{
     add('play',s.fun<75&&s.energy>35?2*t.fun:0,30,()=>({label:'brincando',spot:SPOTS.bola,perform:'play',sec:7,onEnd:()=>{s.fun=clamp(s.fun+8);s.energy=clamp(s.energy-4)}}));
     add('quirk',t.quirk[1],12,()=>this.quirk(t.quirk[0]));
     add('walk',3,6,()=>this.quirk('explore'));
+    // o que o vínculo libera
+    const near=()=>{const q=this.h.player();return {...nearestFree(q.x+rnd(-1.5,1.5),q.z),yaw:0}};
+    if(!s.lv)add('shy',4,10,()=>({label:'observando de longe',spot:{...nearestFree(this.a.x+rnd(-4,4),this.a.z-3),yaw:0},perform:'look',sec:7}));
+    if(s.lv>=3){
+      add('snuggle',s.energy<80?2.5:.8,60,()=>({label:'cochilando pertinho de você',spot:near(),perform:'sleep',sec:14}));
+      add('gift',1.5,120,()=>({label:'trazendo um presente',spot:near(),carry:true,perform:'ask',sec:10,ask:'🎁',need:'love'}));
+    }
+    if(s.lv>=4)add('special',2,90,()=>this.special(near()));
     add('rest',2.5,8,()=>({label:'descansando',spot:this.here(rnd(-2,2)),perform:pick(t.idle),sec:rnd(5,10)}));
     let r=Math.random()*list.reduce((n,x)=>n+x.w,0);
     for(const x of list)if((r-=x.w)<=0){this.cool[x.id]=this.time+x.cd;return this.start(x.make())}
@@ -70,7 +83,7 @@ export class Life{
   }
   bond(v){this.s.bond=clamp(this.s.bond+v)}
   // Chamado pelo jogador: pode ser ignorado, menos quanto maior o vínculo.
-  obeys(){return Math.random()<Math.min(1,this.t.obey+this.s.bond*.005)}
+  obeys(){return Math.random()<Math.min(1,(this.t.obey+this.s.bond*.005)*(this.s.lv?1:.5))}
   call(x,z){
     if(this.act?.sleeping)return this.h.say('Está dormindo...');
     if(!this.obeys()){this.h.say(this.h.who()+' fingiu que não ouviu');return}
