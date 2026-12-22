@@ -1,0 +1,109 @@
+import {SPOTS,ROOMS,LIMIT,roomAt} from './house.js';
+// Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=v=>Math.max(0,Math.min(100,v));
+export const TRAITS={
+ dog:{jeito:'Carente e obediente',obey:.95,love:1.5,fun:1.2,quirk:['fetch',3],idle:['sit','look','jump']},
+ cat:{jeito:'Independente',obey:.4,love:.6,fun:.8,quirk:['groom',3],idle:['sit','lie','groom','stretch','knead','look','curl','hunt']},
+ rabbit:{jeito:'Curioso',obey:.7,love:1,fun:1.1,quirk:['explore',4],idle:['sit','look','jump']},
+ hamster:{jeito:'Guloso',obey:.75,love:.9,fun:1,food:1.5,quirk:['stash',3],idle:['sit','look','jump']},
+ cockatiel:{jeito:'Tagarela',obey:.75,love:1.2,fun:1.1,quirk:['sing',4],idle:['sit','look','sing']},
+ bee:{jeito:'Agitada',obey:.7,love:.9,fun:1.3,quirk:['explore',4],idle:['sit','look','sing','stretch']}
+};
+const ASK={food:'🍖',fun:'🎾',clean:'🫧',love:'💙'};
+export class Life{
+  // hooks: say(texto), fx(tipo), ball, bowl() -> comida no pote, eat(), who()
+  constructor(kind,actor,save,hooks){
+    this.kind=kind;this.a=actor;this.s=save;this.h=hooks;this.t=TRAITS[kind];
+    this.act=null;this.wait=2;this.ask=null;this.label='olhando em volta';this.cool={};this.time=0;
+  }
+  get room(){return roomAt(this.a.x)}
+  start(act){
+    if(this.act?.hopped||this.lift>.05){ // primeiro desce da banheira/cama
+      const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;return;
+    }
+    this.act={sec:6,...act,phase:'go',left:act.sec??6};this.ask=null;this.exit=null;this.label=act.label;
+    const sp=act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
+  }
+  stop(){this.act=null;this.ask=null;this.exit=null;this.lift=0;this.a.idle();this.wait=rnd(1,3);this.label='parado'}
+  finish(){const a=this.act;a.onEnd?.();if(this.act!==a)return;
+    if(a.hopped&&a.spot.from){this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:a.spot.from,h:this.lift,next:null};this.act=null;this.a.idle();return}
+    this.stop()}
+
+  // ---- atividades ----
+  here(dx=0){return {x:Math.max(-LIMIT.x,Math.min(LIMIT.x,this.a.x+dx)),z:rnd(0,1.5),yaw:0}}
+  randomSpot(room){return {x:ROOMS[room].x+rnd(-3,3),z:rnd(-.6,2.2),yaw:rnd(-1,1)}}
+  eat(){return {label:'comendo',spot:SPOTS.pote,perform:'eat',sec:5,onBegin:()=>{if(!this.h.eat()){this.start(this.beg('food'))}},onEnd:()=>this.h.ate()}}
+  sleep(forced){return {label:'dormindo',spot:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:!forced&&false}}
+  bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),
+    onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.say('Limpinho!')}}}
+  beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:11.6,z:1,yaw:0},love:this.here()}[need];
+    return {label:'pedindo atenção',spot,perform:'ask',sec:22,ask:ASK[need],need}}
+  sulk(){return {label:'emburrado',spot:SPOTS.canto,perform:'sulk',sec:12,ask:'😒'}}
+  quirk(q){
+    const explore={label:'explorando',spot:this.randomSpot(pick(Object.keys(ROOMS))),perform:'look',sec:rnd(2,5)};
+    if(q==='groom')return {label:'se lambendo',spot:this.here(rnd(-2,2)),perform:'groom',sec:9,onEnd:()=>{this.s.clean=clamp(this.s.clean+6)}};
+    if(q==='sing')return {label:'cantando',spot:this.here(rnd(-2,2)),perform:'sing',sec:5,onBegin:()=>this.h.fx('note')};
+    if(q==='stash')return {label:'pegando comida',spot:SPOTS.pote,perform:'eat',sec:2,onEnd:()=>this.start({label:'escondendo comida',spot:SPOTS.esconderijo,perform:'hide',sec:4})};
+    if(q==='fetch')return {label:'buscando a bola',spot:{x:this.h.ball.position.x,z:this.h.ball.position.z-.9,yaw:0},perform:'greet',sec:.6,onEnd:()=>{
+      this.start({label:'trazendo a bola',spot:{x:-5,z:1,yaw:0},carry:true,perform:'ask',sec:8,ask:'🎾',need:'fun'})}};
+    return explore;
+  }
+  decide(){
+    const s=this.s,t=this.t,list=[];
+    const add=(id,w,cd,make)=>{if(w>0&&!(this.cool[id]>this.time))list.push({id,w,cd,make})};
+    const low=(v,at)=>v<at?(at-v)/at*14*1+2:0;
+    if(s.energy<22){this.h.say(this.h.who()+' foi dormir');return this.start(this.sleep())}
+    add('eat',low(s.food,60)*(t.food||1)*(this.h.bowl()?1.6:0),10,()=>this.eat());
+    add('begFood',this.h.bowl()?0:low(s.food,45)*(t.food||1),30,()=>this.beg('food'));
+    add('begFun',low(s.fun,45)*t.fun,40,()=>this.beg('fun'));
+    add('begClean',this.kind==='cat'?0:low(s.clean,35),45,()=>this.beg('clean'));
+    add('begLove',low(s.love,45)*t.love,35,()=>this.beg('love'));
+    add('sulk',s.love<15?5:0,90,()=>this.sulk());
+    add('sleep',low(s.energy,45)/2,60,()=>this.sleep());
+    add('play',s.fun<75&&s.energy>35?2*t.fun:0,30,()=>({label:'brincando',spot:SPOTS.bola,perform:'play',sec:7,onEnd:()=>{s.fun=clamp(s.fun+8);s.energy=clamp(s.energy-4)}}));
+    add('quirk',t.quirk[1],12,()=>this.quirk(t.quirk[0]));
+    add('walk',3,6,()=>this.quirk('explore'));
+    add('rest',2.5,8,()=>({label:'descansando',spot:this.here(rnd(-2,2)),perform:pick(t.idle),sec:rnd(5,10)}));
+    let r=Math.random()*list.reduce((n,x)=>n+x.w,0);
+    for(const x of list)if((r-=x.w)<=0){this.cool[x.id]=this.time+x.cd;return this.start(x.make())}
+    this.wait=2;
+  }
+  bond(v){this.s.bond=clamp(this.s.bond+v)}
+  // Chamado pelo jogador: pode ser ignorado, menos quanto maior o vínculo.
+  obeys(){return Math.random()<Math.min(1,this.t.obey+this.s.bond*.005)}
+  call(x,z){
+    if(this.act?.sleeping)return this.h.say('Está dormindo...');
+    if(!this.obeys()){this.h.say(this.h.who()+' fingiu que não ouviu');return}
+    this.start({label:'atendendo você',spot:{x,z,yaw:0},perform:'greet',sec:4});
+  }
+  satisfy(need){if(this.act?.need===need){this.bond(5);this.h.fx('heart')}}
+
+  update(dt){
+    this.time+=dt;const a=this.a;this.lift??=0;
+    const ex=this.exit;
+    if(ex){ex.t+=dt/.7;const k=Math.min(1,ex.t);
+      a.place(ex.from.x+(ex.to.x-ex.from.x)*k,ex.from.z+(ex.to.z-ex.from.z)*k);this.lift=ex.h*(1-k)+Math.sin(Math.PI*k)*1.8*(ex.to.x!==ex.from.x);
+      if(k>=1){this.exit=null;this.lift=0;ex.next?this.start(ex.next):this.stop()}
+      return;
+    }
+    const c=this.act;
+    if(!c){if((this.wait-=dt)<=0)this.decide();return}
+    if(c.phase==='go'){
+      if(a.arrived||this.time-this.t0>45){
+        if(c.hop){c.phase='hop';c.k=0;c.from={x:a.x,z:a.z};a.idle()}else{c.phase='face';c.f=0;a.face(c.spot.yaw)}
+      }
+    }else if(c.phase==='hop'){
+      c.k=Math.min(1,c.k+dt/.8);a.place(c.from.x+(c.spot.x-c.from.x)*c.k,c.from.z+(c.spot.z-c.from.z)*c.k);
+      this.lift=Math.sin(Math.PI*c.k)*2+(c.spot.h||0)*c.k;
+      if(c.k>=1){c.hopped=true;c.phase='face';c.f=0;a.face(c.spot.yaw)}
+    }else if(c.phase==='face'){
+      if(a.arrived||(c.f+=dt)>3){c.phase='do';if(c.spot.h&&!c.hop)this.lift=c.spot.h;a.perform(c.perform);if(c.ask)this.ask=c.ask;c.onBegin?.()}
+    }else{
+      c.onTick?.(dt);if(this.act!==c)return;
+      if(c.sleeping){if(this.s.energy>=98){this.h.say(this.h.who()+' acordou');this.finish()}}
+      else if((c.left-=dt)<=0)this.finish();
+    }
+  }
+  get sleeping(){return !!(this.act?.sleeping&&this.act.phase==='do')}
+  get status(){return this.act&&this.act.phase==='go'&&this.act.label!=='atendendo você'?'indo: '+this.label:this.label}
+}

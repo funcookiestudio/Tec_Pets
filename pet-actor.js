@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import {CatPet,PRIO} from './cat-brain.js';
+import {LIMIT} from './house.js';
+// Duas formas de mover um pet com a mesma interface: go, face, perform, idle, update, arrived, x, z.
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=a=>a[Math.random()*a.length|0];
+const CATSEQ={eat:'comer',sleep:'sono',play:'brincar',bath:'banho',brush:'escovar',love:'carinho',greet:'oi',ask:'miar',sulk:'deitar',hide:'farejar',
+  sit:'sentar',lie:'deitar',groom:'limpar',stretch:'espreguicar',knead:'amassar',look:'observar',curl:'enrolar',hunt:'cacar',jump:'pular'};
+export class CatActor{
+  constructor(model,animations){
+    this.cat=new CatPet(model,animations,{autonomy:false,area:{x:0,z:.8,rx:60,rz:2.1}});this.o=model;
+    this.what=null;
+  }
+  get x(){return this.o.position.x} get z(){return this.o.position.z} get yaw(){return this.cat.heading}
+  place(x,z){this.o.position.set(x,0,z)}
+  go(x,z){const far=Math.hypot(x-this.x,z-this.z);this.what=null;
+    this.cat.do('ir',[this.cat.stand(),{t:'move',to:{x,z},gait:far>5?'run':'follow',stop:.35,timeout:60}],PRIO.player)}
+  get arrived(){return !this.cat.busy}
+  face(yaw){this.what=null;this.cat.do('virar',[this.cat.stand(),{t:'face',x:this.x+Math.sin(yaw)*9,z:this.z+Math.cos(yaw)*9}],PRIO.player)}
+  perform(act){this.what=act;this.cat.run(CATSEQ[act]||'observar',PRIO.player)}
+  idle(){this.what=null;this.cat.do('parar',[this.cat.stand()],PRIO.player)}
+  update(dt){this.cat.update(dt);if(this.what&&this.what!=='sleep'&&!this.cat.busy)this.cat.run(CATSEQ[this.what]||'observar',PRIO.player)}
+  play(name){this.what=null;this.cat.run(name,PRIO.player)}
+  dispose(){this.cat.anim.dispose()}
+}
+// velocidade de andar/correr e clipes de cada pet
+const MOVE={
+ dog:{walk:['Walk',1.7],run:['Run',4]},
+ rabbit:{walk:['Hop',2.2],run:['Run',3.8]},
+ hamster:{walk:['Walk',1.5],run:['Run',3.2]},
+ cockatiel:{walk:['Walk',1.2],run:['Fly',4,1.6]},
+ bee:{walk:['Walk',1.3],run:['Fly',3.8]}
+};
+const ACT={
+ dog:{eat:['Happy'],play:['Run','Jump'],bath:['Tail_Wag'],brush:['Sit'],love:['Happy','Tail_Wag'],greet:['Happy'],ask:['Bark','Sit'],sit:['Sit'],look:['Idle'],jump:['Jump'],hide:['Sit']},
+ rabbit:{eat:['Ear_Fold'],play:['Hop','Jump'],bath:['Happy'],brush:['Sit'],love:['Happy'],greet:['Ear_Movement'],ask:['Ear_Movement'],sit:['Sit'],look:['Ear_Movement'],jump:['Jump'],hide:['Ear_Fold']},
+ hamster:{eat:['Eat'],play:['Roll','Jump'],bath:['Happy'],brush:['Cheek_Puff'],love:['Happy'],greet:['Happy'],ask:['Cheek_Puff'],sit:['Cheek_Puff'],look:['Idle'],jump:['Jump'],hide:['Cheek_Puff']},
+ cockatiel:{eat:['Head_Tilt'],play:['Hop','Wing_Flap'],bath:['Wing_Flap'],brush:['Head_Tilt'],love:['Happy'],greet:['Chirp'],ask:['Chirp','Wing_Flap'],sit:['Head_Tilt'],look:['Head_Tilt'],sing:['Chirp','Happy'],hide:['Head_Tilt']},
+ bee:{eat:['Eat'],play:['Fly'],bath:['Shake'],brush:['Antennae'],love:['Happy'],greet:['Happy'],ask:['Buzz','Antennae'],sit:['Antennae'],look:['Look_Around'],stretch:['Stretch'],sing:['Buzz'],hide:['Antennae']}
+};
+export class ClipActor{
+  constructor(kind,model,animations){
+    this.kind=kind;this.o=model;this.mixer=new THREE.AnimationMixer(model);this.clips={};
+    for(const c of animations)this.clips[c.name.slice(c.name.indexOf('_')+1)]=this.mixer.clipAction(c);
+    this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.lift=0;this.liftTo=0;
+    this.play('Idle');
+  }
+  get x(){return this.o.position.x} get z(){return this.o.position.z} get yaw(){return this.o.rotation.y}
+  place(x,z){this.o.position.set(x,0,z)}
+  play(name,once=false){
+    const a=this.clips[name]||this.clips.Idle;
+    a.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;
+    if(this.cur&&this.cur!==a)a.crossFadeFrom(this.cur,.25,false);
+    a.play();this.cur=a;this.name=name;
+    if(once){this.what=name;this.left=a.getClip().duration}
+  }
+  go(x,z){
+    const m=MOVE[this.kind],far=Math.hypot(x-this.x,z-this.z)>5,[clip,speed,lift=0]=far?m.run:m.walk;
+    this.target={x,z};this.speed=speed;this.liftTo=lift;this.what=null;this.turn=null;this.play(clip);
+  }
+  get arrived(){return !this.target&&this.turn===null}
+  face(yaw){this.target=null;this.turn=yaw;this.what=null;this.play('Idle')}
+  perform(act){
+    this.target=this.turn=null;this.liftTo=0;this.what=act;
+    if(act==='sleep')return this.play('Sleep');
+    this.play(rand(ACT[this.kind][act]||['Idle']));this.left=2.6;
+  }
+  idle(){this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle')}
+  update(dt){
+    const p=this.o.position,r=this.o.rotation;
+    if(this.target){
+      const dx=this.target.x-p.x,dz=this.target.z-p.z,d=Math.hypot(dx,dz),step=this.speed*dt;
+      r.y+=wrap(Math.atan2(dx,dz)-r.y)*Math.min(1,dt*7);
+      if(d<=Math.max(step,.08)){p.x=this.target.x;p.z=this.target.z;this.target=null;this.liftTo=0;this.play('Idle')}
+      else{p.x+=dx/d*step;p.z+=dz/d*step}
+      p.z=Math.max(LIMIT.z0,Math.min(LIMIT.z1,p.z));
+    }else if(this.turn!==null){
+      const d=wrap(this.turn-r.y);r.y+=d*Math.min(1,dt*6);if(Math.abs(d)<.08)this.turn=null;
+    }else if(this.what&&this.what!=='sleep'&&(this.left-=dt)<=0){
+      const list=ACT[this.kind][this.what];
+      if(list){this.play(rand(list));this.left=2.6}else{this.what=null;this.play('Idle')}
+    }
+    this.lift+=(this.liftTo-this.lift)*Math.min(1,dt*4);p.y=this.lift;
+    this.mixer.update(dt);
+  }
+  dispose(){this.mixer.stopAllAction()}
+}
