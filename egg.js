@@ -14,23 +14,6 @@ export function sexOf(e){
 export function left(e){const s=Math.ceil((e.start+e.dur-Date.now())/1000);if(s<=0)return 'pronto!';
   const h=s/3600|0,m=s%3600/60|0;return h?`${h}h ${m}min`:m?`${m}min ${s%60}s`:`${s}s`}
 
-// casca com uma janela na frente (+z), rachaduras e vidro
-export function visorEgg(r,h){
-  const G=new THREE.Group();
-  const open=(u,v)=>(u/.72)**2+((v+.05)/.55)**2<1;
-  const shell=new THREE.SphereGeometry(1,48,36),pos=shell.attributes.position,idx=shell.index.array,keep=[];
-  for(let i=0;i<idx.length;i+=3){let x=0,y=0,z=0;for(let k=0;k<3;k++){x+=pos.getX(idx[i+k])/3;y+=pos.getY(idx[i+k])/3;z+=pos.getZ(idx[i+k])/3}
-    if(!(z>0&&open(x,y)))keep.push(idx[i],idx[i+1],idx[i+2])}
-  shell.setIndex(keep);
-  const taper=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1-.14*Math.max(0,y);p.setXYZ(i,p.getX(i)*k*r,y*h/2,p.getZ(i)*k*r)}g.computeVertexNormals();return g};
-  G.add(new THREE.Mesh(taper(shell),new THREE.MeshStandardMaterial({color:0xe8eaf6,roughness:.35,metalness:.2,side:THREE.DoubleSide})));
-  const surf=(u,v,o=1.01)=>{const z=Math.sqrt(Math.max(0,1-u*u-v*v)),k=1-.14*Math.max(0,v);return new THREE.Vector3(u*k*r*o,v*h/2*o,z*k*r*o)};
-  const ring=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI*2;ring.push(surf(Math.cos(a)*.72,Math.sin(a)*.55-.05))}
-  G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring,true),96,r*.055,8,true),new THREE.MeshStandardMaterial({color:0x35f3ff,emissive:0x35f3ff,emissiveIntensity:.8})));
-  const glass=new THREE.SphereGeometry(1,32,20,Math.PI*.2,Math.PI*.6,Math.PI*.3,Math.PI*.4);
-  G.add(new THREE.Mesh(taper(glass),new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.14,roughness:.05,metalness:.5,depthWrite:false})));
-  return G;
-}
 export function cracks(r,h){
   const pts=[];for(let c=0;c<5;c++){let a=c*1.26,v=.15+Math.random()*.5;
     for(let i=0;i<5;i++){const b=a+(Math.random()-.5)*.5,w=v-.12-Math.random()*.08;
@@ -40,3 +23,5 @@ export function cracks(r,h){
 // fases de crescimento por dias de vida
 export const STAGES=[[25,'Adulto',1],[10,'Jovem',.84],[3,'Filhote',.68],[0,'Bebê',.52]];
 export const stageOf=born=>{const d=(Date.now()-born)/864e5;const s=STAGES.find(x=>d>=x[0]);return {days:d,name:s[1],size:s[2],baby:s[0]===0}};
+// cor das cascas: rosa = tendência a fêmea, azul = a macho, null = amarelo original (sorte)
+export const shellColor=(sex,t)=>{const s=sex||(t>55?'f':t<45?'m':null);return s==='f'?0xff4fa8:s==='m'?0x2f6bff:null};

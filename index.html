@@ -100,7 +100,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {beeClips} from './bee-anim.js';
 import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
-import {newEgg,progress,temp,setTemp,sexOf,left,visorEgg,cracks,stageOf} from './egg.js';
+import {newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
 import {CatActor,ClipActor} from './pet-actor.js';
 import {Life,TRAITS} from './pet-life.js';
@@ -178,7 +178,9 @@ function showPet(type){
 function gesture(act){actor.perform(act)}
 
 const eggG=new THREE.Group();scene.add(eggG);
-eggG.add(M.eggbase.scene,M.egg.scene,M.eggopen.scene);
+// a base fica parada; só o que está em eggI (ovo, visor, rachaduras) balança, girando pelo pé do ovo
+const eggW=new THREE.Group(),eggI=new THREE.Group();eggW.position.y=1.08;eggI.position.y=-1.08;
+eggW.add(eggI);eggG.add(M.eggbase.scene,eggW);eggI.add(M.egg.scene,M.eggopen.scene);
 M.eggbase.scene.position.y=.92;M.egg.scene.position.y=M.eggopen.scene.position.y=1.08;
 
 let msgT;
@@ -200,38 +202,48 @@ $('start').onclick=()=>{
   save={type:choice,name:$('name').value.trim()||PETS[choice].n,coins:50,food:65,energy:80,fun:60,clean:70,love:50,bond:10,bowl:null,at:Date.now(),hatched:false,egg:newEgg(choice,!n)};
   store();goHatch();
 };
-let visor=null,crack=null,eggR=1,eggH=2.4,hatching=false,inside=false;
+let crack=null,eggR=1,eggH=2.4,hatching=false,inside=false;
 {const bb=new THREE.Box3().setFromObject(M.egg.scene),v=bb.getSize(new THREE.Vector3());eggR=v.x/2;eggH=v.y}
+// as cascas amarelas do ovo (fechado e com visor) ganham a cor do sexo; a base continua amarela
+const shellMats=[],shellBase=new THREE.Color();
+{let m;for(const k of ['egg','eggopen'])M[k].scene.traverse(o=>{if(o.isMesh&&/^YELLOW/.test(o.name||o.parent?.name)){if(!m){m=o.material.clone();shellBase.copy(m.color);shellMats.push(m)}o.material=m}})}
 function goHatch(){
   save.egg??=newEgg(save.type,true);
   screen('hatch');taps=0;hatching=false;inside=false;eggG.scale.setScalar(1);M.egg.scene.visible=true;M.eggopen.scene.visible=false;
-  if(visor){eggG.remove(visor,crack)}
+  if(crack)eggI.remove(crack);
   const cy=M.egg.scene.position.y+new THREE.Box3().setFromObject(M.egg.scene).getSize(new THREE.Vector3()).y/2;
-  visor=visorEgg(eggR,eggH);crack=cracks(eggR,eggH);visor.position.y=crack.position.y=cy;visor.visible=crack.visible=false;eggG.add(visor,crack);
+  crack=cracks(eggR,eggH);crack.position.y=cy;crack.visible=false;eggI.add(crack);
   actor.root.visible=false;actor.setScale(1);resize();eggUI();syncEgg(save.egg,save.name);
 }
-// coloca o pet dormindo, meio de lado, dentro do visor
+// coloca o pet dormindo, meio de lado, dentro da câmara do ovo com visor
+const tuckPos=new THREE.Vector3(),tuckQ=new THREE.Quaternion();
 function tuck(){
-  inside=true;actor.perform('sleep');for(let i=0;i<120;i++)actor.update(.05);
-  actor.root.position.set(0,0,0);actor.root.rotation.set(0,0,0);actor.root.scale.setScalar(1);actor.root.updateMatrixWorld(true);
-  const bb=new THREE.Box3().setFromObject(actor.root),size=bb.getSize(new THREE.Vector3()),mid=bb.getCenter(new THREE.Vector3());
-  const k=Math.min(eggH*.55/size.y,eggR*1.5/Math.max(size.x,size.z));
-  actor.k=k;actor.root.scale.setScalar(k);actor.root.rotation.set(0,.55,.28);
-  const off=mid.multiplyScalar(k).applyEuler(actor.root.rotation);
-  actor.root.position.set(0,visor.position.y-eggH*.04,0).sub(off);
+  inside=true;actor.perform(save.type==='cat'?'sit':'sleep');for(let i=0;i<120;i++)actor.update(.05);
+  const R=actor.root;R.position.set(0,0,0);R.scale.setScalar(1);R.rotation.set(0,(save.type==='cat'?-.35:.45)-actor.yaw,0);R.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(R,true),size=bb.getSize(new THREE.Vector3()),mid=bb.getCenter(new THREE.Vector3());
+  const k=Math.min(2.05/size.y,1.95/size.x,1.6/size.z);
+  actor.k=k;R.scale.setScalar(k);
+  // apoiado na plataforma da câmara (ovo começa em y=1.08)
+  R.position.set(-mid.x*k,1.08+1.23-bb.min.y*k,.9-mid.z*k);
+  tuckPos.copy(R.position);tuckQ.copy(R.quaternion);
 }
 function eggUI(){
   const e=save.egg,p=progress(e),t=temp(e);
   $('eggPct').textContent=`${Math.floor(p*100)}% · falta ${left(e)}`;$('eggBar').style.width=p*100+'%';
   $('temp').textContent=`${(30+t*.12).toFixed(1)}°C`;
-  $('sexHint').textContent=p<.6?(p<.3?'Quente tende a fêmea, frio a macho. Vale o que estiver entre 30% e 60%.':'Definindo o sexo agora: '+(t>55?'tendendo a fêmea ♀':t<45?'tendendo a macho ♂':'deixando a sorte decidir')):'O sexo já foi definido. Surpresa no nascimento!';
+  $('sexHint').textContent=p<.6?(p<.3?'A casca vai ficando rosa (menina) ou azul (menino). Vale a temperatura entre 30% e 60%.':'Definindo o sexo agora: '+(t>55?'tendendo a fêmea ♀':t<45?'tendendo a macho ♂':'deixando a sorte decidir')):(save.sex==='f'?'É uma menina! ♀':'É um menino! ♂');
   $('cold').disabled=$('hot').disabled=p>=.6;
   $('hint').textContent=p>=1?'Toque no ovo para o pet nascer!':p>=.9?'Olhe no visor: ele está dormindo':p>=.6?'Há rachaduras com luz saindo':p>=.3?'O ovo está se mexendo':'O ovo está quietinho';
   if(p>=.6&&!save.sex){save.sex=sexOf(e);store()}
   crack.visible=p>=.6&&p<.9;
+  {// a cor vai aparecendo com o tempo de choco e fica cheia no visor (90%)
+    const c=shellColor(save.sex,t),k=Math.min(1,p/.9);
+    for(const m of shellMats){m.color.copy(shellBase);if(c===null)continue;const alvo=new THREE.Color(c);
+      // o azul passa por um tom claro no caminho, para o amarelo não virar lilás
+      if(c!==0x2f6bff)m.color.lerp(alvo,k);else{const meio=new THREE.Color(0xdfe8ff);k<.5?m.color.lerp(meio,k*2):m.color.lerpColors(meio,alvo,k*2-1)}}}
   const see=p>=.9&&!hatching;
   if(see&&!inside){tuck();beep(PETS[save.type].pitch)}
-  visor.visible=see;actor.root.visible=see||hatching;if(!hatching)M.egg.scene.visible=p<.9;
+  actor.root.visible=see||hatching;if(!hatching){M.egg.scene.visible=p<.9;M.eggopen.scene.visible=p>=.9}
 }
 $('cold').onclick=()=>{setTemp(save.egg,temp(save.egg)-10);store();eggUI();beep(300,1)};
 $('hot').onclick=()=>{setTemp(save.egg,temp(save.egg)+10);store();eggUI();beep(600,1)};
@@ -243,7 +255,7 @@ function hitEgg(){
   hatching=true;try{localStorage.setItem(EGGS,String((+localStorage.getItem(EGGS)||0)+1))}catch{}
   const c=save.sex==='f'?'#ffc4e4':'#bfe4ff';
   setTimeout(()=>{$('flash').style.background=c;$('flash').style.opacity=1},300);
-  setTimeout(()=>{visor.visible=crack.visible=M.egg.scene.visible=false;M.eggopen.scene.visible=true;actor.root.visible=true;actor.root.rotation.set(0,0,0);actor.root.position.set(0,1.9,.3);actor.k=.36;actor.root.scale.setScalar(.36);actor.idle();$('flash').style.opacity=0},800);
+  setTimeout(()=>{crack.visible=M.egg.scene.visible=M.eggopen.scene.visible=false;actor.root.visible=true;actor.root.rotation.set(0,0,0);actor.root.position.set(0,1.15,0);actor.k=.55;actor.root.scale.setScalar(.55);actor.idle();$('flash').style.opacity=0},800);
   setTimeout(()=>{$('flash').style.opacity=1},2600);
   setTimeout(()=>{save.hatched=true;save.born=Date.now();store();syncEgg(null);goRoom();$('flash').style.opacity=0;say(`Oi! Eu sou ${save.name} ${save.sex==='f'?'♀':'♂'}`);beep(PETS[save.type].pitch,3)},3000);
 }
@@ -386,7 +398,8 @@ function update(dt){
   actor.update(dt);
   if(mode==='sel'&&choice!=='cat')pet.rotation.y=Math.sin(t*.5)*.45;
   if(mode==='hatch'&&!hatching&&(acc+=dt)>=.5){acc=0;eggUI();if(progress(save.egg)>=.3&&progress(save.egg)<.9&&Math.random()<.2)shake=.35}
-  if(mode==='hatch'){shake=Math.max(0,shake-dt*.6);eggG.rotation.z=Math.sin(t*38)*shake*.25;eggG.position.y=Math.abs(Math.sin(t*19))*shake*.3}
+  if(mode==='hatch'){shake=Math.max(0,shake-dt*.6);eggW.rotation.z=Math.sin(t*38)*shake*.25;eggW.position.y=1.08+Math.abs(Math.sin(t*19))*shake*.3;
+    if(inside&&!hatching){eggW.updateMatrixWorld(true);actor.root.position.copy(tuckPos).applyMatrix4(eggI.matrixWorld);actor.root.quaternion.copy(eggW.quaternion).multiply(tuckQ)}}
   if(mode==='room'&&life){
     life.update(dt);
     actor.lift(life.lift||0);
