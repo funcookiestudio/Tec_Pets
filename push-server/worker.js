@@ -1,4 +1,4 @@
-// Servidor de avisos do Tec Pets: guarda os horários de cada aparelho e envia um Web Push sem conteúdo.
+// Jogo e servidor de avisos do Tec Pets: guarda os horários de cada aparelho e envia um Web Push sem conteúdo.
 // As chaves VAPID são geradas aqui na primeira execução; não há segredo para configurar.
 import {DurableObject} from 'cloudflare:workers';
 const HOSTS=/(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
@@ -38,12 +38,13 @@ export class Push extends DurableObject{
 
 export default{
   async fetch(req,env){
-    const url=new URL(req.url),cors={'Access-Control-Allow-Origin':env.ORIGIN,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'GET,POST'};
+    const url=new URL(req.url),from=req.headers.get('Origin'),ok=from===env.ORIGIN||from===url.origin; // GitHub Pages ou este próprio endereço
+    const cors={'Access-Control-Allow-Origin':ok?from:env.ORIGIN,'Vary':'Origin','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'GET,POST'};
     const reply=(body,status=200)=>new Response(body,{status,headers:cors});
     if(req.method==='OPTIONS')return reply(null,204);
     if(url.pathname==='/key')return reply((await env.PUSH.get(env.PUSH.idFromName('vapid')).keys()).pub);
     if(url.pathname==='/schedule'&&req.method==='POST'){
-      if(req.headers.get('Origin')!==env.ORIGIN)return reply('origem não permitida',403);
+      if(!ok)return reply('origem não permitida',403);
       let data,target;
       try{const raw=await req.text();if(raw.length>2000)throw 0;data=JSON.parse(raw);target=new URL(data.endpoint)}catch{return reply('pedido inválido',400)}
       if(target.protocol!=='https:'||!HOSTS.test(target.hostname)||!Array.isArray(data.times))return reply('pedido inválido',400);
@@ -52,6 +53,7 @@ export default{
       await env.PUSH.get(env.PUSH.idFromName(id)).schedule(data.endpoint,times);
       return reply('ok');
     }
-    return reply('Tec Pets: servidor de avisos');
+    if(url.pathname==='/')return env.ASSETS.fetch(new Request(url.origin+'/index.html',req));
+    return reply('não encontrado',404);
   }
 };

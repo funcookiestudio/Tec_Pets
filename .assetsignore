@@ -1,0 +1,8 @@
+.git
+.wrangler
+.assetsignore
+.nojekyll
+node_modules
+push-server
+build-sw.py
+README.md

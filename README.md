@@ -2,7 +2,8 @@
 
 Jogo de bichinho virtual com pets robôs (HTML + Three.js).
 
-Publicado pelo GitHub Pages a partir da branch `main` (raiz).
+Publicado no Cloudflare (Worker `tec-pets-push`, que entrega o jogo e os avisos; ver `push-server/wrangler.toml`)
+e também pelo GitHub Pages, a partir da branch `main`.
 
 Para rodar no computador, use um servidor local (ex.: `python -m http.server`); abrir o `index.html` direto não carrega os modelos.
 

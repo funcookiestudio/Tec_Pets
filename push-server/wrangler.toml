@@ -3,6 +3,12 @@ main = "worker.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
 
+# o mesmo endereço entrega o jogo (arquivos da raiz do repositório) e o servidor de avisos
+[assets]
+directory = "../"
+binding = "ASSETS"
+html_handling = "none"
+
 [vars]
 ORIGIN = "https://funcookiestudio.github.io"
 
