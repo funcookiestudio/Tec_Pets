@@ -1,3 +1,4 @@
+import {decoBlocks} from './house.js';
 import * as THREE from 'three';
 // Petshop: tudo por moedas do jogo. Itens com "lv" não têm preço: só o vínculo libera.
 export const ITEMS={
@@ -47,17 +48,17 @@ export const ITEMS={
   fe:{c:'vacina',dias:15,p:60,i:'🛡️',n:'Escudo Antiferrugem',d:'Protege das juntas rangendo por 15 dias.'},
   fw:{c:'vacina',dias:30,p:90,i:'💾',n:'Firmware Vital',d:'Protege da bateria viciada por 30 dias.'},
   kit:{c:'vacina',p:30,i:'🧰',n:'Kit de Reparo',d:'Conserta o problema de quem ficou sem vacina.'},
-  capacete:{c:'hat',n:'Capacete espacial',i:'🪐',p:180}, visor:{c:'hat',n:'Visor neon',i:'🕶️',p:110},
-  mochila:{c:'cloth',n:'Mochila a jato',i:'🚀',p:200}, traje:{c:'cloth',n:'Traje de astronauta',i:'👨‍🚀',p:220}, asas:{c:'cloth',n:'Asas holográficas',i:'🪽',p:240},
-  capsula:{c:'deco',n:'Cama-cápsula',i:'🛌',p:220}, aliena:{c:'deco',n:'Planta alienígena',i:'👽',p:110}, aquario:{c:'deco',n:'Aquário de gravidade zero',i:'🫧',p:180},
-  janela:{c:'deco',n:'Janela para o espaço',i:'🌌',p:160}, aspirador:{c:'deco',n:'Robô aspirador',i:'🤖',p:130},
-  bone:{c:'hat',n:'Boné',i:'🧢',p:60}, gorro:{c:'hat',n:'Gorro',i:'❄️',p:80}, laco:{c:'hat',n:'Laço',i:'🎀',p:50},
-  cartola:{c:'hat',n:'Cartola',i:'🎩',p:150}, coroa:{c:'hat',n:'Coroa',i:'👑',lv:4},
-  cachecol:{c:'cloth',n:'Cachecol',i:'🧣',p:70}, gravata:{c:'cloth',n:'Gravata',i:'👔',p:60}, capa:{c:'cloth',n:'Capa de herói',i:'🦸',p:120},
-  coleira:{c:'cloth',n:'Coleira com nome',i:'🏷️',lv:3},
-  bola_r:{c:'toy',n:'Bola vermelha',i:'🔴',p:40,cor:0xff4458}, bola_b:{c:'toy',n:'Bola azul',i:'🔵',p:40,cor:0x3f7bff}, bola_n:{c:'toy',n:'Bola neon',i:'🟢',p:90,cor:0x39ff88,brilho:1},
-  planta:{c:'deco',n:'Planta',i:'🪴',p:80}, lampada:{c:'deco',n:'Luminária',i:'💡',p:100}, tapete:{c:'deco',n:'Tapete estrela',i:'⭐',p:120},
-  quadro:{c:'deco',n:'Quadro de patinha',i:'🖼️',p:90}, luzes:{c:'deco',n:'Varal de luzes',i:'✨',p:140}
+  capacete:{d:'Bolha de vidro para passeios no vácuo.', c:'hat',n:'Capacete espacial',i:'🪐',p:180}, visor:{d:'Lente holográfica sobre os olhos.', c:'hat',n:'Visor neon',i:'🕶️',p:110},
+  mochila:{d:'Dois propulsores nas costas.', c:'cloth',n:'Mochila a jato',i:'🚀',p:200}, traje:{d:'Colete de astronauta com painel de luzes.', c:'cloth',n:'Traje de astronauta',i:'👨‍🚀',p:220}, asas:{d:'Asas de luz que flutuam nas costas.', c:'cloth',n:'Asas holográficas',i:'🪽',p:240},
+  capsula:{d:'Cápsula de descanso para o quarto.', c:'deco',n:'Cama-cápsula',i:'🛌',p:220}, aliena:{d:'Planta de outro planeta.', c:'deco',n:'Planta alienígena',i:'👽',p:110}, aquario:{d:'Peixes flutuando sem gravidade.', c:'deco',n:'Aquário de gravidade zero',i:'🫧',p:180},
+  janela:{d:'Vista para as estrelas.', c:'deco',n:'Janela para o espaço',i:'🌌',p:160}, aspirador:{d:'Robozinho de limpeza.', c:'deco',n:'Robô aspirador',i:'🤖',p:130},
+  bone:{d:'Boné azul para o dia a dia.', c:'hat',n:'Boné',i:'🧢',p:60}, gorro:{d:'Aquece os circuitos nas noites frias.', c:'hat',n:'Gorro',i:'❄️',p:80}, laco:{d:'Um laço rosa delicado.', c:'hat',n:'Laço',i:'🎀',p:50},
+  cartola:{d:'Elegância de outra era.', c:'hat',n:'Cartola',i:'🎩',p:150}, coroa:{d:'Só para quem é Inseparável.', c:'hat',n:'Coroa',i:'👑',lv:4},
+  cachecol:{d:'Cachecol vermelho quentinho.', c:'cloth',n:'Cachecol',i:'🧣',p:70}, gravata:{d:'Para ocasiões importantes.', c:'cloth',n:'Gravata',i:'👔',p:60}, capa:{d:'Todo herói precisa de uma.', c:'cloth',n:'Capa de herói',i:'🦸',p:120},
+  coleira:{d:'Placa com o nome do pet.', c:'cloth',n:'Coleira com nome',i:'🏷️',lv:3},
+  bola_r:{d:'Bola vermelha para brincar na sala.', c:'toy',n:'Bola vermelha',i:'🔴',p:40,cor:0xff4458}, bola_b:{d:'Bola azul para brincar na sala.', c:'toy',n:'Bola azul',i:'🔵',p:40,cor:0x3f7bff}, bola_n:{d:'Bola que brilha.', c:'toy',n:'Bola neon',i:'🟢',p:90,cor:0x39ff88,brilho:1},
+  planta:{d:'Um toque de verde.', c:'deco',n:'Planta',i:'🪴',p:80}, lampada:{d:'Luz aconchegante.', c:'deco',n:'Luminária',i:'💡',p:100}, tapete:{d:'Tapete em forma de estrela.', c:'deco',n:'Tapete estrela',i:'⭐',p:120},
+  quadro:{d:'Lembrança na parede.', c:'deco',n:'Quadro de patinha',i:'🖼️',p:90}, luzes:{d:'Luzinhas coloridas.', c:'deco',n:'Varal de luzes',i:'✨',p:140}
 };
 export const TABS=[['racao','🍖 Rações'],['petisco','🍬 Petiscos'],['vacina','💉 Vacinas'],['toy','🧸 Brinquedos'],['hat','🎩 Cabeça'],['cloth','👕 Roupas'],['deco','🪴 Enfeites']];
 export const SICK={av:'🐞 Bug de sistema',fe:'🔩 Juntas rangendo',fw:'🔋 Bateria viciada'};
@@ -73,8 +74,6 @@ function hat(id,w){
   if(id==='laco'){bow(G,0xff4fa8,r*.75);G.position.set(w*.22,0,w*.12)}
   if(id==='cartola'){add(G,cyl(r*1.25,r*1.25,r*.1),M(0x1a1a22));add(G,cyl(r*.75,r*.75,r*1.3),M(0x1a1a22),0,r*.65);add(G,cyl(r*.77,r*.77,r*.25),M(0xf5ad17),0,r*.2)}
   if(id==='coroa'){const m=M(0xffc83d,.35);add(G,cyl(r*.8,r*.8,r*.45,24,true),m,0,r*.1).material.side=THREE.DoubleSide;for(let i=0;i<6;i++){const a=i/6*Math.PI*2;add(G,new THREE.ConeGeometry(r*.18,r*.5,8),m,Math.sin(a)*r*.8,r*.55,Math.cos(a)*r*.8)}}
-  if(id==='capacete'){const o=add(G,ball(w*.66),new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.28,roughness:.05,metalness:.6,depthWrite:false}),0,-w*.28);o.castShadow=false;const a=add(G,new THREE.TorusGeometry(w*.46,w*.06,10,32),M(0xe8eaf6),0,-w*.72);a.rotation.x=Math.PI/2}
-  if(id==='visor'){add(G,boxg(w*.8,w*.16,w*.08),M(0x35f3ff,.9),0,-w*.3,w*.52);for(const d of[-1,1])add(G,boxg(w*.07,w*.12,w*.5),M(0x222a4a),d*w*.42,-w*.3,w*.28)}
   return G;
 }
 function cloth(id,w,name,abelha){
@@ -85,10 +84,76 @@ function cloth(id,w,name,abelha){
     if(abelha){o.position.set(0,r*1.25,-r*1.9);o.rotation.x=1.38;o.scale.set(.9,1,1)}} // cobre o abdômen
   if(id==='coleira'){ring(0x35c8d8,r*.13);const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#ffd35a';x.fillRect(0,0,256,128);x.fillStyle='#2a2140';x.font='bold 56px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(name.slice(0,8),128,66);
     add(G,boxg(r*1.1,r*.55,r*.1),[M(0xffd35a),M(0xffd35a),M(0xffd35a),M(0xffd35a),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c)}),M(0xffd35a)],0,-r*.3,r*1.15)}
-  if(id==='mochila'){for(const d of[-1,1]){add(G,cyl(r*.34,r*.34,r*1.3),M(0xdde4f5),d*r*.42,-r*.4,-r*1.35);const f=add(G,new THREE.ConeGeometry(r*.24,r*.7,12),M(0xff8a2a,1.2),d*r*.42,-r*1.4,-r*1.35);f.rotation.x=Math.PI}ring(0x222a4a,r*.1)}
-  if(id==='traje'){ring(0xeef1fb,r*.28);add(G,boxg(r*1.1,r*.8,r*.3),M(0xeef1fb),0,-r*.6,r*.95);for(const[x,c]of[[-.25,0xff4458],[0,0x39ff88],[.25,0x35f3ff]])add(G,ball(r*.09),M(c,1),r*x,-r*.55,r*1.14)}
-  if(id==='asas'){const m=new THREE.MeshStandardMaterial({color:0x7ff6ff,emissive:0x35f3ff,emissiveIntensity:.6,transparent:true,opacity:.55,side:THREE.DoubleSide});for(const d of[-1,1]){const o=add(G,new THREE.CircleGeometry(r*1.1,6),m,d*r*1.45,r*.1,-r*1.2);o.scale.set(1,.55,1);o.rotation.set(0,d*.35,d*.45)}}
   return G;
+}
+const glass=(c,o)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.25,transparent:true,opacity:o,roughness:.1,metalness:.3,side:THREE.DoubleSide,depthWrite:false});
+// capacete: envolve cabeça, orelhas, crista e antenas
+function helmet(h){
+  const G=new THREE.Group(),{ax,ay,az,ring}=h;
+  const o=add(G,new THREE.SphereGeometry(1,32,20),glass(0x9fe8ff,.2));o.scale.set(ax,ay,az);o.castShadow=false;
+  const k=Math.sqrt(Math.max(.15,1-(ring/ay)**2)),a=add(G,new THREE.TorusGeometry(1,.07,10,40),M(0xe8eaf6),0,ring);a.rotation.x=Math.PI/2;a.scale.set(ax*k,az*k,Math.min(ax,az)*k);
+  return G;
+}
+// visor: faixa curva e transparente na altura dos olhos
+function visor(e){
+  const G=new THREE.Group(),half=e.w*.62,R=half*1.5,t=Math.asin(half/R),hh=e.h*1.25;
+  const o=add(G,new THREE.CylinderGeometry(R,R,hh,24,1,true,-t,t*2),glass(0x35f3ff,.34),0,0,e.gap-R);o.castShadow=false;
+  for(const y of[-hh/2,hh/2]){const l=add(G,new THREE.TorusGeometry(R,e.w*.022,8,24,t*2),M(0x35f3ff,.9),0,y,e.gap-R);l.rotation.set(Math.PI/2,0,Math.PI/2-t)}
+  const zb=e.gap-R+R*Math.cos(t);for(const d of[-1,1])add(G,boxg(e.w*.07,hh*.35,e.w*.45),M(0x222a4a),d*half,0,zb-e.w*.2);
+  return G;
+}
+// pano curvo por cima das costas; b = medidas do corpo
+function drape(b,mat,w,z0,z1,lift,drop,listra){
+  const g=new THREE.PlaneGeometry(1,1,10,10),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const u=p.getX(i)*2,v=p.getY(i)+.5,x=u*w/2*(.8+v*.3),z=z0+(z1-z0)*v;
+    p.setXYZ(i,x,b.y/2+lift-u*u*drop-Math.max(0,v-.6)*drop*1.2,z)}
+  if(listra){const c=new Float32Array(p.count*3),base=new THREE.Color(0xeef1fb),cor=new THREE.Color(listra);
+    for(let i=0;i<p.count;i++){const col=i%11;(col===3||col===7?cor:base).toArray(c,i*3)}
+    g.setAttribute('color',new THREE.BufferAttribute(c,3));mat.vertexColors=true;mat.color.set(0xffffff)}
+  g.computeVertexNormals();const o=new THREE.Mesh(g,mat);o.castShadow=true;return o;
+}
+// peças presas ao corpo; a origem é o centro do corpo, b = largura, altura e comprimento
+function back(id,b){
+  const G=new THREE.Group(),W=b.x,H=b.y,L=b.z,top=H/2;
+  const two=(c,e)=>{const m=M(c,e);m.side=THREE.DoubleSide;return m};
+  if(id==='capa'){G.add(drape(b,two(0xd6294a),W*1.35,L*.3,-L*.72,H*.13,H*.5));
+    for(const d of[-1,1])add(G,ball(W*.08),M(0xf5ad17,.4),d*W*.36,top+H*.08,L*.3)}
+  if(id==='mochila'){const r=Math.min(W*.17,H*.25);add(G,boxg(r*2.6,r*.7,r*2.4),M(0x222a4a),0,top+r*.2,-L*.15);
+    for(const d of[-1,1]){const x=d*r*1.05,y=top+r*.9;add(G,cyl(r,r,r*2.8),M(0xdde4f5),x,y,-L*.15).rotation.x=Math.PI/2;add(G,ball(r),M(0xf5ad17),x,y,-L*.15+r*1.4).scale.z=.5;
+      add(G,cyl(r*.7,r*.5,r*.4),M(0x222a4a),x,y,-L*.15-r*1.6).rotation.x=Math.PI/2;add(G,new THREE.ConeGeometry(r*.5,r*1.5,12),M(0xff8a2a,1.3),x,y,-L*.15-r*2.5).rotation.x=-Math.PI/2}}
+  if(id==='traje'){G.add(drape(b,two(0xeef1fb),W*1.3,L*.42,-L*.46,H*.09,H*.55,0x35c8d8));
+    add(G,boxg(W*.55,H*.42,W*.1),M(0xeef1fb),0,H*.02,L/2+W*.03);
+    for(const[x,c]of[[-.15,0xff4458],[0,0x39ff88],[.15,0x35f3ff]])add(G,ball(W*.055),M(c,1),W*x,H*.04,L/2+W*.09)}
+  if(id==='asas'){const s=new THREE.Shape();s.moveTo(0,0);for(const[x,y]of[[.35,.62],[1,.95],[.86,.52],[1.02,.34],[.72,.16],[.8,-.08],[.38,-.14],[0,-.12]])s.lineTo(x,y);
+    const g=new THREE.ShapeGeometry(s),m=glass(0x7ff6ff,.6),span=Math.max(W*1.05,H*1.3);
+    for(const d of[-1,1]){const o=new THREE.Mesh(g,m);o.scale.set(d*span,span,span);o.position.set(d*W*.18,top*.85,-L*.12);o.rotation.y=d*.3;G.add(o);
+      const e=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(s.getPoints()),new THREE.LineBasicMaterial({color:0xbffcff}));o.add(e)}}
+  return G;
+}
+// mede corpo, cabeça e olhos com o modelo parado e cria os pontos de encaixe
+function measure(actor){
+  const R=actor.root,model=actor.o,f=actor.fit;R.updateMatrixWorld(true);
+  const H=new THREE.Box3(),B=new THREE.Box3(),E=new THREE.Box3(),X=new THREE.Box3(),v=new THREE.Vector3();
+  model.traverse(o=>{if(!o.isMesh)return;const n=o.name;
+    if(n.includes('__')){const b=new THREE.Box3().setFromObject(o,true);if(/_HEAD__/.test(n))H.union(b);if(/_BODY__/.test(n))B.union(b);if(/_EYE/.test(n))E.union(b);if(/_(EAR|CREST)/.test(n))X.union(b)}
+    else if(o.isSkinnedMesh){const{skinIndex:I,skinWeight:W,position:P}=o.geometry.attributes;
+      for(let i=0;i<P.count;i++){let m=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,m))m=k;const bn=o.skeleton.bones[I.getComponent(i,m)].name;
+        const t=bn==='Head'?H:bn==='Body'?B:/anten/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
+  const all=new THREE.Box3().setFromObject(model,true);if(H.isEmpty())H.copy(all);if(B.isEmpty())B.copy(all);
+  const k=R.scale.x,size=b=>b.getSize(new THREE.Vector3()).divideScalar(k),mid=b=>b.getCenter(new THREE.Vector3());
+  let head=null,body=null;model.traverse(o=>{if(!head&&/^([A-Z]+_)?HEAD$/i.test(o.name))head=o;if(!body&&/^([A-Z]+_)?(CHEST|BODY)$/i.test(o.name))body=o});
+  const probe=(bone,p)=>{const g=new THREE.Object3D();g.position.copy(R.worldToLocal(p));R.add(g);R.updateMatrixWorld(true);(bone||model).attach(g);return g};
+  const U=H.clone().union(X),u=size(U),h=size(H),c=mid(U);
+  f.helmet={ax:Math.max(u.x*.56,h.x*.66),ay:Math.max(u.y*.58,h.y*.72),az:Math.max(u.z*.62,h.z*.68)};
+  if(!X.isEmpty()){ // abre a bolha até as pontas (antenas, orelhas) caberem, com limite
+    const h0=f.helmet;let q=1;for(const x of[X.min.x,X.max.x])for(const y of[X.max.y])for(const z of[mid(X).z]){
+      q=Math.max(q,Math.hypot((x-c.x)/k/h0.ax,(y-c.y)/k/h0.ay,(z-c.z)/k/h0.az))}
+    q=Math.min(q*.97,1.25);if(q>1){h0.ax*=q;h0.ay*=q;h0.az*=q}}
+  f.helmet.ring=Math.max(-f.helmet.ay*.82,(H.min.y-c.y)/k+h.y*.06);
+  const eyes=!E.isEmpty(),es=eyes?size(E):new THREE.Vector3(h.x*.6,h.y*.22,0),ec=eyes?mid(E):mid(H).setY(H.min.y+h.y*k*.52),front=eyes?E.max.z:H.max.z;
+  f.eye={w:es.x,h:es.y,gap:h.x*.04};
+  f.body=size(B);
+  f.hc=probe(head,c);f.ey=probe(head,new THREE.Vector3(ec.x,ec.y,front));f.bc=probe(body,mid(B));
 }
 // prende chapéu, roupa e o detalhe de menina/menino nos ossos, e guarda a cabeça para o bebê
 export function dress(actor,d){
@@ -117,26 +182,27 @@ export function dress(actor,d){
     const probe=(bone,p)=>{const g=new THREE.Object3D();g.position.copy(p);R.add(g);R.updateMatrixWorld(true);(bone||model).attach(g);return g};
     actor.fit={head,wc:bb.isEmpty()?0:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*.98/R.scale.x,w:Math.min(s.x,s.y*1.3)/R.scale.x,top:probe(head,top),neck:probe(body,neck),headScale:head?head.scale.x:1};
   }
+  if(!actor.fit.bc)measure(actor);
   const f=actor.fit,put=(anchor,o)=>{anchor.add(o);actor.acc.push(o)};
-  // as âncoras herdam a escala do modelo; desfaz para os itens medirem certo
-  const worn=d.wear||{};
-  const fix=(anchor,o)=>{const q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),H=new THREE.Group();R.updateMatrixWorld(true);
-    anchor.matrixWorld.decompose(p,q,s);const rq=new THREE.Quaternion(),rs=new THREE.Vector3();R.matrixWorld.decompose(p,rq,rs);
-    H.quaternion.copy(q.invert().multiply(rq));H.scale.set(rs.x/s.x,rs.y/s.y,rs.z/s.z);H.add(o);put(anchor,H)};
-  if(worn.hat)fix(f.top,hat(worn.hat,f.w));
+  const worn=d.wear||{},fix=put;
+  if(worn.hat==='capacete')put(f.hc,helmet(f.helmet));
+  else if(worn.hat==='visor')put(f.ey,visor(f.eye));
+  else if(worn.hat)fix(f.top,hat(worn.hat,f.w));
   else if(d.sex==='f'){const G=new THREE.Group();bow(G,0xff4fa8,f.w*.13);G.position.set(f.w*.3,-f.w*.02,f.w*.15);fix(f.top,G)}
-  if(worn.cloth)fix(f.neck,cloth(worn.cloth,f.wc||f.w,d.name,!!f.wc));
+  if(['capa','mochila','traje','asas'].includes(worn.cloth)){put(f.bc,back(worn.cloth,f.body));if(worn.cloth==='traje'){const G=new THREE.Group(),r=(f.wc||f.w)*.3,t=add(G,new THREE.TorusGeometry(r,r*.2,10,32),M(0xeef1fb));t.rotation.x=Math.PI/2;put(f.neck,G)}}
+  else if(worn.cloth)fix(f.neck,cloth(worn.cloth,f.wc||f.w,d.name,!!f.wc));
   else if(d.sex==='m'){const G=new THREE.Group();const n=f.wc||f.w;bow(G,0x2f6bff,n*.14);G.position.set(0,-n*.04,n*(f.wc?.42:.55));fix(f.neck,G)}
 }
 export const headSize=(actor,k)=>{const f=actor.fit;if(f?.head)f.head.scale.setScalar(f.headScale*k)};
-const AT={planta:[-11.2,8.8],lampada:[11.2,-9.2],tapete:[4,5],quadro:[-2.5,-9.75],luzes:[6,-9.8],capsula:[-10.7,-2.6],aliena:[11.2,8.8],aquario:[-2.6,9],janela:[-7,-9.85],aspirador:[2,3.8]};
+const AT={planta:[-8.2,8.9],lampada:[11.2,-9.2],tapete:[4,5],quadro:[-4.6,-9.75],luzes:[8,-9.8],capsula:[-10.8,-4],aliena:[8.3,9],aquario:[-2.6,9],janela:[-7,-9.85],aspirador:[1.4,8.8]};
+const SOLID={planta:[1.2,1.2],lampada:[1,1],capsula:[1.9,3],aliena:[1.3,1.3],aquario:[1.9,1.9],aspirador:[1.7,1.7]};
 export function decorMesh(id){
   const G=new THREE.Group();
   if(id==='planta'){add(G,cyl(.55,.4,.9),M(0xc96f43),0,.45);for(let i=0;i<7;i++)add(G,ball(.45),M(0x3fae5a),Math.sin(i*2.4)*.35,1.2+i*.17,Math.cos(i*2.4)*.35)}
   if(id==='lampada'){add(G,cyl(.45,.5,.15),M(0x222a4a),0,.08);add(G,cyl(.07,.07,3),M(0x222a4a),0,1.6);add(G,cyl(.45,.75,.9,20,true),M(0xffd98a,.8),0,3.3).material.side=THREE.DoubleSide}
   if(id==='tapete'){const h=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?1:2.2;h[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}add(G,new THREE.ShapeGeometry(h),M(0xf5c531),0,.05).rotation.x=-Math.PI/2}
   if(id==='quadro'){add(G,boxg(2.2,1.8,.12),M(0x8a5a34),0,3.6);add(G,boxg(1.85,1.45,.14),M(0xf7f1e3),0,3.6,.02);add(G,ball(.32),M(0x2a2140),0,3.4,.1).scale.z=.2;for(const[x,y]of[[-.45,3.75],[-.16,4.02],[.16,4.02],[.45,3.75]])add(G,ball(.15),M(0x2a2140),x,y,.1).scale.z=.3}
-  if(id==='luzes'){const cores=[0xff4fa8,0x35f3ff,0xf5ad17,0x39ff88];for(let i=0;i<17;i++){const x=(i-8)*.65;add(G,ball(.14),M(cores[i%4],1.3),x,4.6-Math.cos(x/5.2*Math.PI/2)*.6)}}
+  if(id==='luzes'){const cores=[0xff4fa8,0x35f3ff,0xf5ad17,0x39ff88];for(let i=0;i<17;i++){const x=(i-8)*.36;add(G,ball(.13),M(cores[i%4],1.3),x,4.6-Math.cos(x/2.9*Math.PI/2)*.5)}}
   if(id==='capsula'){add(G,boxg(1.9,.5,3),M(0xdde4f5),0,.25);add(G,boxg(1.6,.2,2.6),M(0x46579f),0,.58);const o=add(G,new THREE.CylinderGeometry(.95,.95,2.8,24,1,true,-Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}),0,.6);o.rotation.x=Math.PI/2;o.castShadow=false}
   if(id==='aliena'){add(G,cyl(.5,.35,.7),M(0x6a4fc4),0,.35);for(let i=0;i<5;i++){const a=i*1.26,o=add(G,cyl(.06,.1,1.6),M(0x2fbf9a),Math.sin(a)*.25,1.4,Math.cos(a)*.25);o.rotation.set(Math.cos(a)*.3,0,-Math.sin(a)*.3);add(G,ball(.22),M(0xff5fd2,.9),Math.sin(a)*.5,2.2,Math.cos(a)*.5)}}
   if(id==='aquario'){add(G,cyl(.8,.9,.4),M(0x222a4a),0,.2);add(G,ball(1),new THREE.MeshStandardMaterial({color:0x5fd8ff,transparent:true,opacity:.3,depthWrite:false}),0,1.45);for(const[x,y,c]of[[-.3,1.3,0xf5ad17],[.35,1.75,0xff4f8b],[.1,1.05,0x39ff88]])add(G,ball(.18),M(c,.7),x,y,0).scale.set(1.5,.8,.6)}
@@ -147,6 +213,7 @@ export function decorMesh(id){
 export function decorate(group,owned){
   let D=group.getObjectByName('deco');if(D)D.removeFromParent();D=new THREE.Group();D.name='deco';group.add(D);
   for(const id of owned)if(AT[id]){const G=decorMesh(id);G.position.set(AT[id][0],0,AT[id][1]);D.add(G)}
+  decoBlocks(owned.filter(id=>SOLID[id]).map(id=>[...AT[id],...SOLID[id]]));
 }
 // brinquedos e comida em 3D (na loja e durante a brincadeira); medem cerca de 1 unidade
 export function thing(id){

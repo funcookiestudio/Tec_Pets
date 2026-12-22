@@ -23,6 +23,9 @@ const C=.5,W=48,D=40,blocked=new Uint8Array(W*D);
 const cx=x=>Math.max(0,Math.min(W-1,Math.floor((x+12)/C))),cz=z=>Math.max(0,Math.min(D-1,Math.floor((z+10)/C)));
 const px=i=>-12+(i+.5)*C,pz=j=>-10+(j+.5)*C;
 function block(x,z,w,d,pad=.55){for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(Math.abs(px(i)-x)<w/2+pad&&Math.abs(pz(j)-z)<d/2+pad)blocked[j*W+i]=1}
+// enfeites sólidos entram e saem do mapa de caminhos conforme o que o jogador tem
+let base=null;
+export function decoBlocks(list){base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of list)block(x,z,w,d,.4)}
 export const isFree=(x,z)=>Math.abs(x)<=LIMIT.x&&z>=LIMIT.z0&&z<=LIMIT.z1&&!blocked[cz(z)*W+cx(x)];
 export function nearestFree(x,z){
   if(isFree(x,z))return {x,z};

@@ -39,7 +39,7 @@ input{font:inherit;color:#fff;background:#1c2240;border:2px solid #35406e;border
 .bar b{display:block;height:100%}
 .act{flex:1;min-width:0;padding:10px 2px;font-size:12px}
 .act span{display:block;font-size:24px}
-#msg{position:fixed;left:50%;top:21%;transform:translateX(-50%);background:#fff;color:#12152a;border-radius:16px;padding:8px 14px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:88%;text-align:center}
+#msg{position:fixed;left:50%;top:21%;transform:translateX(-50%);background:#fff;color:#12152a;border-radius:16px;padding:8px 14px;pointer-events:none;opacity:0;z-index:20;transition:opacity .2s;max-width:88%;text-align:center}
 #flash{position:fixed;inset:0;background:#dffcff;opacity:0;pointer-events:none;transition:opacity .35s}
 .bottom{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px}
 .bar{color:#fff;font:inherit}
@@ -82,6 +82,23 @@ body:not(.teste) .t{display:none!important}
 #shopCard{background:#1c2240;border-radius:16px;padding:10px;text-align:center;width:100%;max-width:320px;display:flex;flex-direction:column;gap:6px}
 #shopCard p{font-size:12px}
 #shopBuy{padding:10px 6px;font-size:14px}
+.go{line-height:1.2}
+#shopTabs button,#shopPets button{min-height:36px}
+#shopGrid button{font-size:12px}
+@media(max-width:420px){#shopLeft{width:54%}#shopTabs button,#shopPets button{padding:5px 7px}#shopCard{padding:8px}#shopRight .chip{font-size:12px;white-space:nowrap}}
+/* retrato: pet em cima, itens embaixo */
+@media(orientation:portrait){
+#shop{flex-direction:column-reverse}
+#shopLeft{width:100%;max-width:none;height:52%;flex:none;border-radius:18px 18px 0 0;padding:10px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#shopRight{min-height:0;padding:max(8px,env(safe-area-inset-top)) 8px 6px}
+#shopTop{flex-direction:row!important;justify-content:space-between;width:100%}
+#shopTabs,#shopPets{flex-wrap:nowrap;overflow-x:auto;flex:none;scrollbar-width:none}
+#shopTabs button,#shopPets button{flex:none;white-space:nowrap}
+#shopGrid{flex:1;min-height:0;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+#shopCard{height:126px;max-width:420px;padding:7px 10px;gap:4px;justify-content:center;flex:none}
+#shopCard p{flex:0 1 auto;min-height:0;overflow:auto;line-height:1.25}
+#shopBuy{flex:none;padding:8px 6px}
+}
 .acts2{flex-wrap:wrap!important}.acts2 .act{flex:1 1 28%}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1020}
 </style>
@@ -123,7 +140,7 @@ body:not(.teste) .t{display:none!important}
 <div id="cert" hidden><div><h1>📜 Certificado de adoção</h1><p id="certText"></p><ul><li>🍖 Vou alimentar</li><li>🫧 Vou manter limpo</li><li>🎾 Vou brincar</li><li>💙 Vou voltar</li></ul><p style="font-size:13px">Adoção é para sempre: não há devolução.</p><button class="go" id="sign">🐾 Assinar com a patinha</button><button class="chip" id="certNo">Ainda não</button></div></div>
 <div id="shop" hidden>
   <div id="shopLeft"><div style="display:flex;justify-content:space-between;align-items:center"><b>🛍️ Petshop</b><span class="chip">🪙 <span id="shopCoins"></span></span></div><div id="shopPets"></div><div id="shopTabs"></div><div id="shopGrid"></div></div>
-  <div id="shopRight"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="chip" id="shopClose">✕ Sair da loja</button><span class="chip" style="pointer-events:none">↔ Arraste para girar</span></div><div id="shopCard"><b id="shopName"></b><p id="shopDesc"></p><button class="go" id="shopBuy"></button></div></div>
+  <div id="shopRight"><div id="shopTop" style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="chip" id="shopClose">✕ Sair da loja</button><span class="chip" style="pointer-events:none">↔ Gire o pet</span></div><div id="shopCard"><b id="shopName"></b><p id="shopDesc"></p><button class="go" id="shopBuy"></button></div></div>
 </div>
 <div id="load">Carregando os pets...</div>
 <script src="config.js"></script>
@@ -440,14 +457,16 @@ function drawShop(){
   }
   info();
 }
+let lastBuy={};
 $('shopBuy').onclick=()=>{
   const it=ITEMS[sel];if(!it)return;
+  if(lastBuy.id===sel&&Date.now()-lastBuy.t<700)return;lastBuy={id:sel,t:Date.now()};
   const pay=()=>{if(save.coins<it.p)return false;save.coins-=it.p;beep(880,3);return true};
   if(it.c==='racao'||it.c==='petisco'){if(pay()){give(sel,it.qt);say(it.n+' na despensa!')}}
   else if(sel==='kit'){if(P.sick&&pay()){P.sick=null;remember(P,'Consertado com o Kit de Reparo');say(P.name+' está novo em folha!')}}
   else if(it.c==='vacina'){if(pay()){P.vac[sel]=Math.max(Date.now(),P.vac[sel]||0)+it.dias*864e5;remember(P,'Vacina: '+it.n);say(P.name+' vacinado!')}}
   else{
-    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say(it.n+' comprado!');if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
+    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
     else if(it.c==='toy')save.toy=save.toy===sel?null:sel;
     else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=P.wear[it.c]===sel?null:sel}
   }
@@ -558,9 +577,10 @@ function act(k){
     mind.satisfy('food');
     if(d.food<90){if(!mind.has('eat')&&!mind.has(k))ask(mind.eat())}else say('Deixei no pote para depois');
   }else if(ITEMS[k]?.c==='petisco'){
-    if(mind.has(k))return busy();if(!save.pantry[k])return;save.pantry[k]--;mind.satisfy('love');
+    if(mind.has(k))return busy();if(!save.pantry[k])return;mind.satisfy('love');let comeu=false;
     ask({label:'comendo um petisco',spot:{...nearestFree(me.x,me.z),yaw:0},perform:'eat',sec:3,onStart(){this.spot={...nearestFree(me.x,me.z),yaw:0}},
-      onEnd:()=>{add(d,'food',8);add(d,'fun',8);add(d,'love',10);const fav=favorite(d,k);mind.h.fx('heart');if(fav)say(`${d.name} AMOU! É o petisco favorito 💖`);drawAlbum();store()}});
+      onBegin:()=>{if(!save.pantry[k])return say('O petisco acabou');save.pantry[k]--;comeu=true;store();shown='';drawActs()},
+      onEnd:()=>{if(!comeu)return;add(d,'food',8);add(d,'fun',8);add(d,'love',10);const fav=favorite(d,k);mind.h.fx('heart');if(fav)say(`${d.name} AMOU! É o petisco favorito 💖`);drawAlbum();store()}});
   }else if(ITEMS[k]?.c==='toy'){
     if(mind.has(k))return busy();if(d.energy<12)return say('Estou cansado...');mind.satisfy('fun');
     const q=nearestFree(-6+(Math.random()-.5)*4,5+(Math.random()-.5)*3);let obj;
@@ -640,8 +660,11 @@ addEventListener('resize',resize);
 const TILT=.66; // ~38° olhando de cima
 const dist=()=>(cam.aspect<1?Math.min(40,13/cam.aspect):23)*zoom;
 function frameCamera(){
-  if(mode==='shop'){const w=innerWidth,h=innerHeight,pw=$('shopLeft').offsetWidth,d=Math.max(17,5.6*h/(.65*(w-pw)));
-    cam.setViewOffset(w,h,-pw/2,0,w,h);cam.position.set(0,2+d*.22,d);cam.lookAt(0,1.8,0);return}
+  if(mode==='shop'){const w=innerWidth,h=innerHeight;let ox,oy,d;
+    if(h>w){const a=$('shopTop').getBoundingClientRect().bottom,b=$('shopCard').getBoundingClientRect().top; // espaço livre entre os botões e o cartão
+      d=Math.max(17,5.6*h/(.65*Math.max(90,b-a)),6*h/(.65*w));ox=0;oy=h/2-(a+b)/2}
+    else{const pw=$('shopLeft').offsetWidth;d=Math.max(17,5.6*h/(.65*(w-pw)));ox=-pw/2;oy=0}
+    cam.setViewOffset(w,h,ox,oy,w,h);cam.position.set(0,2+d*.22,d);cam.lookAt(0,1.8,0);return}
   if(mode!=='room'){const d=cam.aspect<1?Math.max(17,9.4/cam.aspect):17;cam.position.set(0,2.4+d*.22,d);cam.lookAt(0,mode==='sel'?1.3:2.1,0);return}
   const d=dist();cam.position.set(camX,1+d*Math.sin(TILT),camZ+d*Math.cos(TILT));cam.lookAt(camX,1,camZ);
 }
