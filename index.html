@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Robo Pets - Prévia</title>
+<title>Tec Pets</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1020">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tec Pets">
 <meta name="claude:search" content="Jogo 3D de bichinho virtual no estilo My Talking Tom, com pets robôs. O jogador escolhe um pet, choca o ovo e cuida dele: comida, banho, brincadeira, carinho e sono, andando entre sala, cozinha, banheiro e quarto. Funciona no celular em pé e no PC.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -75,9 +83,11 @@ button:focus-visible{outline:2px solid #35f3ff}
   <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="callBtn">📣 Chamar aqui</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
 </section>
 <button id="bubble" hidden></button>
+<div style="position:fixed;right:max(8px,env(safe-area-inset-right));top:45%;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+<button class="chip" id="install" hidden>⬇️ Instalar</button><button class="chip go" id="update" hidden>🔄 Atualizar</button></div>
 <div id="msg"></div><div id="flash"></div>
 <div id="load">Carregando os pets...</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -352,6 +362,8 @@ function bubble(){
   b.hidden=false;const txt=x<40?off+life.ask:life.ask+off;if(b.textContent!==txt)b.textContent=txt;
   b.style.left=Math.max(46,Math.min(innerWidth-46,x))+'px';b.style.top=Math.max(190,(1-head.y)/2*innerHeight)+'px';
 }
+// salva ao sair do app
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&save){save.at=Date.now();store()}else if(!document.hidden&&save?.hatched&&life){decay(Math.min((Date.now()-save.at)/1000,28800)*.01);clock.getDelta()}});
 window.__game={update,get life(){return life},get actor(){return actor},get save(){return save}};
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);
@@ -361,5 +373,6 @@ renderer.setAnimationLoop(()=>{
   renderer.render(scene,cam);
 });
 </script>
+<script type="module" src="pwa.js"></script>
 </body>
 </html>
