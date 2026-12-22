@@ -14,9 +14,23 @@ export class Life{
   // hooks: say(texto), fx(tipo), ball, bowl() -> comida no pote, eat(), who()
   constructor(kind,actor,save,hooks){
     this.kind=kind;this.a=actor;this.s=save;this.h=hooks;this.t=TRAITS[kind];
-    this.act=null;this.wait=2;this.ask=null;this.label='olhando em volta';this.cool={};this.time=0;
+    this.act=null;this.queue=[];this.wait=2;this.ask=null;this.label='olhando em volta';this.cool={};this.time=0;
   }
   get room(){return roomAt(this.a.x,this.a.z)}
+  // ----- pedidos do jogador: esperam o que o pet já está fazendo terminar -----
+  has(id){return this.act?.id===id||this.exit?.next?.id===id||this.queue.some(q=>q.id===id)}
+  request(act){
+    if(this.has(act.id))return 'dup';
+    const c=this.act,mine={...act,player:true};
+    // livre, ou só andando/esperando por conta própria: atende já
+    if(!this.exit&&!this.queue.length&&(!c||(!c.player&&!c.hopped&&c.phase!=='do'&&c.phase!=='hop'))){this.start(mine);return 'now'}
+    if(this.queue.some(q=>q.sleeping))return 'full';
+    if(this.queue.length>=2)this.queue.pop();
+    this.queue.push(mine);
+    // o que ele fazia sozinho é encerrado com calma, sem corte
+    if(c&&!c.player&&c.phase==='do'&&!c.sleeping)c.left=Math.min(c.left,1.2);
+    return 'queued';
+  }
   start(act){
     if(this.act?.hopped||this.lift>.05){ // primeiro desce da banheira/cama
       const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;return;
@@ -24,6 +38,7 @@ export class Life{
     this.act={sec:6,...act,phase:'go',left:act.sec??6};
     // cada pet usa um canto da cama, para não dormirem um dentro do outro
     if(this.act.sleeping&&this.off)this.act.spot={...act.spot,x:act.spot.x+this.off};this.ask=null;this.exit=null;this.label=act.label;
+    this.act.onStart?.();
     const sp=this.act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
   }
   stop(){this.act=null;this.ask=null;this.exit=null;this.lift=0;this.a.idle();this.wait=rnd(1,3);this.label='parado'}
@@ -86,8 +101,10 @@ export class Life{
   obeys(){return Math.random()<Math.min(1,(this.t.obey+this.s.bond*.005)*(this.s.lv?1:.5))}
   call(x,z){
     if(this.act?.sleeping)return this.h.say('Está dormindo...');
+    const wait=this.queue.find(q=>q.id==='call');if(wait){wait.spot={x,z,yaw:0};return}
+    if(this.has('call')){if(this.act?.id==='call'&&this.act.phase==='go')this.start({...this.act,spot:{x,z,yaw:0}});return}
     if(!this.obeys()){this.h.say(this.h.who()+' fingiu que não ouviu');return}
-    this.start({label:'atendendo você',spot:{x,z,yaw:0},perform:'greet',sec:4});
+    if(this.request({id:'call',label:'atendendo você',spot:{x,z,yaw:0},perform:'greet',sec:4})==='queued')this.h.say(this.h.who()+' já vai!');
   }
   satisfy(need){if(this.act?.need===need){this.bond(5);this.h.fx('heart')}}
 
@@ -100,7 +117,9 @@ export class Life{
       return;
     }
     const c=this.act;
-    if(!c){if((this.wait-=dt)<=0)this.decide();return}
+    if(!c){
+      if(this.queue.length){if((this.gap=(this.gap||0)+dt)>.35){this.gap=0;this.start(this.queue.shift())}return}
+      if((this.wait-=dt)<=0)this.decide();return}
     if(c.phase==='go'){
       if(a.arrived||this.time-this.t0>60){
         if(c.hop){c.phase='hop';c.k=0;c.from={x:a.x,z:a.z};a.idle()}else{c.phase='face';c.f=0;a.face(c.spot.yaw)}

@@ -54,11 +54,15 @@ export class ClipActor{
   lift(y){this.root.position.y=y}
   play(name,once=false){
     const a=this.clips[name]||this.clips.Idle;
-    a.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;
-    if(this.cur&&this.cur!==a)a.crossFadeFrom(this.cur,.25,false);
+    // mesma animação em laço já tocando: segue do ponto em que está, sem voltar ao começo
+    if(a===this.cur&&!once&&a.loop===THREE.LoopRepeat&&a.isRunning()){a.timeScale=1;this.name=name;return}
+    a.timeScale=1;a.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;
+    if(this.cur&&this.cur!==a)a.crossFadeFrom(this.cur,.35,false);
     a.play();this.cur=a;this.name=name;
     if(once){this.what=name;this.left=a.getClip().duration}
   }
+  // troca de animação só no fim de um ciclo completo
+  cycle(){const d=this.cur.getClip().duration;return Math.max(1,Math.round(2.6/d))*d}
   go(x,z){
     this.path=findPath(this,{x,z});let far=0,p=this;for(const q of this.path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
     const m=MOVE[this.kind],[clip,speed,lift=0]=far>4?m.run:m.walk;
@@ -69,7 +73,7 @@ export class ClipActor{
   perform(act){
     this.target=this.turn=null;this.liftTo=0;this.what=act;
     if(act==='sleep')return this.play('Sleep');
-    this.play(rand(ACT[this.kind][act]||['Idle']));this.left=2.6;
+    this.play(rand(ACT[this.kind][act]||['Idle']));this.left=this.cycle();
   }
   idle(){this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle')}
   update(dt){
@@ -83,7 +87,7 @@ export class ClipActor{
       const d=wrap(this.turn-r.y);r.y+=d*Math.min(1,dt*6);if(Math.abs(d)<.08)this.turn=null;
     }else if(this.what&&this.what!=='sleep'&&(this.left-=dt)<=0){
       const list=ACT[this.kind][this.what];
-      if(list){this.play(rand(list));this.left=2.6}else{this.what=null;this.play('Idle')}
+      if(list){this.play(rand(list));this.left=this.cycle()}else{this.what=null;this.play('Idle')}
     }
     this.alt+=(this.liftTo-this.alt)*Math.min(1,dt*4);p.y=this.alt;
     this.mixer.update(dt);

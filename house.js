@@ -71,8 +71,8 @@ export function buildHouse(scene){
   const wallM=mat(0xd9dcef,{transparent:true});
   const mid=new THREE.Group();H.add(mid); // parede entre fundos e frente: abaixa quando atrapalha
   for(const [x0,x1] of [[-12,-8],[-4,4],[8,12]]){bx(x1-x0,4,.3,0,(x0+x1)/2,2,0,mid,wallM);block((x0+x1)/2,0,x1-x0,.3,.45)}
-  for(const [z0,z1] of [[-10,-6.8],[-3.2,3.2],[6.8,10]]){bx(.3,1.6,z1-z0,0xd9dcef,0,.8,(z0+z1)/2);block(0,(z0+z1)/2,.3,z1-z0,.45)}
-  for(const [x,z] of [[-8,0],[-4,0],[4,0],[8,0],[0,-6.8],[0,-3.2],[0,3.2],[0,6.8]])cy(.22,.22,x?4.2:1.9,0xf5ad17,x,x?2.1:.95,z);
+  for(const [z0,z1] of [[-10,-6.8],[-3.2,3.2],[6.8,10]]){bx(.3,1.6,z1-z0,0xd9dcef,0,.8,(z0+z1)/2,mid);block(0,(z0+z1)/2,.3,z1-z0,.45)}
+  for(const [x,z] of [[-8,0],[-4,0],[4,0],[8,0],[0,-6.8],[0,-3.2],[0,3.2],[0,6.8]])mid.add(cy(.22,.22,x?4.2:1.9,0xf5ad17,x,x?2.1:.95,z));
   // ---- quarto ----
   bx(4.4,.7,3.4,0x6a4fc4,-9,.35,-7.4);bx(4.2,.35,3.2,0xe8eaf6,-9,.8,-7.4);bx(4.4,2.4,.4,0x4a3a80,-9,1.2,-9.3);bx(1.6,.4,1,0xf5ad17,-10,1.15,-8.4);block(-9,-7.4,4.4,3.4);
   solid(1.4,1.3,1.3,0x4a3a80,-5.9,-9);cy(.35,.55,.8,0,-5.9,1.75,-9,glow(0xffd98a));
@@ -106,7 +106,10 @@ export function buildHouse(scene){
   const kib=new THREE.Group();bowl.add(kib);const kibM=glow(0x35c8d8).clone();
   for(let i=0;i<14;i++)add(new THREE.DodecahedronGeometry(.11),kibM,Math.cos(i*2.4)*(i%5)*.09,.34+(i%3)*.05,Math.sin(i*2.4)*(i%5)*.09,kib);
   const ball=add(new THREE.IcosahedronGeometry(.35,1),mat(0xf5ad17,{flatShading:true}),-3.5,.35,6.5);ball.castShadow=true;
+  // móveis da frente encostados na divisa: também abaixam para mostrar os fundos
+  const front=new THREE.Group();H.add(front);
+  for(const o of [...H.children])if(o.isMesh&&o!==ball&&o.geometry.type!=='PlaneGeometry'&&o.position.z>-.5&&o.position.z<3.6&&Math.abs(o.position.x)<12)front.add(o);
   return {group:H,ball,kib,kibM,mid,
     // z do foco da câmera
-    update(z,dt){const t=z<-.5?.12:1;mid.scale.y+=(t-mid.scale.y)*Math.min(1,dt*5)}};
+    update(z,dt){const back=z<-.5,k=Math.min(1,dt*5);mid.scale.y+=((back?.12:1)-mid.scale.y)*k;front.scale.y+=((back?.25:1)-front.scale.y)*k}};
 }
