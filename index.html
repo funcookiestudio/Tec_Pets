@@ -246,7 +246,7 @@ function screen(s){
 function light(dark){hemi.intensity=dark?.25:.8;sun.intensity=dark?.4:2;renderer.toneMappingExposure=dark?.65:1}
 
 for(const[k,p]of Object.entries(PETS)){const b=document.createElement('button');b.className='pick';b.dataset.k=k;b.innerHTML=`<span>${p.i}</span>${p.n}`;b.onclick=()=>pick(k);$('picks').append(b)}
-const KINDS={rescue:{t:'🏠 Resgatado',price:100,btn:'Adotar'},puppy:{t:'🍼 Filhote',price:250,btn:'Adotar'},egg:{t:'🥚 Ovo',price:400,btn:'Adotar o ovo'}};
+const KINDS={rescue:{t:'🏠 Resgatado',price:0,btn:'Adotar'},puppy:{t:'🍼 Filhote',price:250,btn:'Adotar'},egg:{t:'🥚 Ovo',price:400,btn:'Adotar o ovo'}};
 const STORIES=[['Pipo','Morava sozinho numa estação de recarga desligada. Esperava alguém voltar.'],['Luma','Foi deixada para trás numa mudança. Ainda se assusta com portas.'],
   ['Teco','Já passou por duas casas e acha que não vai ficar em nenhuma.'],['Nina','É a mais antiga do Centro. Todo mundo prefere os novinhos.'],['Bolt','Perdeu uma peça da orelha e tem vergonha de chegar perto.']];
 let kind='egg',story=STORIES[0];
@@ -254,11 +254,11 @@ const first=()=>!save?.pets.length,price=()=>first()?0:KINDS[kind].price;
 function drawKinds(){
   const rescue=!first()&&kind==='rescue';
   $('kinds').hidden=first();$('kinds').textContent='';
-  for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.className=k===kind?'on':'';b.innerHTML=`${v.t}<small>${v.price} 🪙</small>`;b.onclick=()=>setKind(k);$('kinds').append(b)}
+  for(const[k,v]of Object.entries(KINDS)){const b=document.createElement('button');b.className=k===kind?'on':'';b.innerHTML=`${v.t}<small>${v.price?v.price+' 🪙':'Grátis'}</small>`;b.onclick=()=>setKind(k);$('kinds').append(b)}
   $('story').textContent=rescue?`${story[0]}: ${story[1]}`:'';
   $('name').placeholder=rescue?story[0]:'Nome do pet';
   const falta=price()-Math.floor(save?.coins??0);
-  $('start').textContent=first()?'Pegar o ovo':falta>0?`Faltam ${falta} 🪙`:`${KINDS[kind].btn} · ${price()} 🪙`;
+  $('start').textContent=first()?'Pegar o ovo':falta>0?`Faltam ${falta} 🪙`:`${KINDS[kind].btn} · ${price()?price()+' 🪙':'Grátis'}`;
   $('start').disabled=!first()&&falta>0;
 }
 function setKind(k){kind=k;if(k==='rescue')story=STORIES[Math.random()*STORIES.length|0];drawKinds()}
