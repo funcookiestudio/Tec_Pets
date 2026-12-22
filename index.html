@@ -71,7 +71,12 @@ button:focus-visible{outline:2px solid #35f3ff}
   </div>
 </section>
 <section id="hatch" class="scr" hidden>
-  <div><h1>Seu ovo chegou!</h1><p id="hint">Toque no ovo 3 vezes para chocar</p></div><div></div>
+  <div style="width:100%;max-width:420px"><h1 id="eggTitle">Incubadora</h1><p id="hint"></p><div class="bar" style="margin-top:8px"><span id="eggPct"></span><i><b id="eggBar" style="background:#35f3ff"></b></i></div></div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+    <div class="row" style="align-items:center"><button class="chip" id="cold">❄️ Esfriar</button><span class="chip" id="temp"></span><button class="chip" id="hot">🔥 Aquecer</button></div>
+    <p id="sexHint" style="font-size:13px"></p>
+    <div class="row"><button class="chip" id="skip">⏩ Adiantar (teste)</button><button class="chip" data-notify hidden></button><button class="chip" id="eggReset">↺ Recomeçar</button></div>
+  </div>
 </section>
 <section id="room" class="scr" hidden>
   <div class="top">
@@ -80,20 +85,23 @@ button:focus-visible{outline:2px solid #35f3ff}
     <div id="status"></div>
     <button class="chip" id="animBtn" style="margin-top:8px">🎬 Animações</button><div id="anims" hidden></div>
   </div>
-  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="callBtn">📣 Chamar aqui</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
+  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="callBtn">📣 Chamar aqui</button><button class="chip" id="age">⏩ +3 dias (teste)</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
 </section>
 <button id="bubble" hidden></button>
 <div style="position:fixed;right:max(8px,env(safe-area-inset-right));top:45%;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
 <button class="chip" id="install" hidden>⬇️ Instalar</button><button class="chip go" id="update" hidden>🔄 Atualizar</button></div>
 <div id="msg"></div><div id="flash"></div>
 <div id="load">Carregando os pets...</div>
+<script src="config.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {beeClips} from './bee-anim.js';
-import {ROOMS,SPOTS,LIMIT,roomAt,buildHouse} from './house.js';
+import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
+import {newEgg,progress,temp,setTemp,sexOf,left,visorEgg,cracks,stageOf} from './egg.js';
+import {syncEgg} from './notify.js';
 import {CatActor,ClipActor} from './pet-actor.js';
 import {Life,TRAITS} from './pet-life.js';
 
@@ -118,10 +126,10 @@ document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0d1020);
 scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
-const cam=new THREE.PerspectiveCamera(36,1,.1,100);
+const cam=new THREE.PerspectiveCamera(36,1,.1,200);
 const hemi=new THREE.HemisphereLight(0xbfd0ff,0x201830,.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(4,9,7);sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-8});scene.add(sun,sun.target);
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16});scene.add(sun,sun.target);
 
 const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,...o});
 const glow=c=>mat(c,{emissive:c,emissiveIntensity:1.2});
@@ -137,7 +145,7 @@ const house=buildHouse(scene),ball=house.ball;house.group.visible=false;
 const parts=[];
 const bubbleG=new THREE.SphereGeometry(.14,10,8),heartG=new THREE.OctahedronGeometry(.16);
 const bubbleM=mat(0xbdf4ff,{transparent:true,opacity:.55,roughness:.1,metalness:.3}),heartM=glow(0xff4f8b),zM=glow(0x8fa4ff);
-function emit(g,m,n,y,spread=2.4,x=0){for(let i=0;i<n;i++){const o=mesh(g,m,x+(Math.random()-.5)*spread,y+Math.random(),1+Math.random(),scene);parts.push({o,v:.5+Math.random(),t:1.5+Math.random()})}}
+function emit(g,m,n,y,spread=2.4,x=0,z=0){for(let i=0;i<n;i++){const o=mesh(g,m,x+(Math.random()-.5)*spread,y+Math.random(),z+Math.random(),scene);parts.push({o,v:.5+Math.random(),t:1.5+Math.random()})}}
 
 // som
 let ac;
@@ -157,12 +165,14 @@ await Promise.all([...Object.keys(PETS),'egg','eggopen','eggbase'].map(async k=>
 $('load').remove();
 
 let pet=null,actor=null,life=null,mode='',choice=save?.type||'dog',taps=0,shake=0;
-let follow=true,viewX=-5,camX=0,zoom=1,shown='';
+let follow=true,viewX=-6,viewZ=5,camX=0,camZ=0,zoom=1,shown='';
+const BASE=.55,clampX=v=>Math.max(-8,Math.min(8,v)),clampZ=v=>Math.max(-6,Math.min(6,v));
 const who=()=>save?.name||'O pet';
 function showPet(type){
-  if(pet){actor.dispose();scene.remove(pet)}
-  life=null;const g=M[type];pet=g.scene;pet.position.set(0,0,0);pet.rotation.set(0,0,0);pet.scale.setScalar(1);scene.add(pet);
+  if(pet){actor.dispose();scene.remove(actor.root)}
+  life=null;const g=M[type];pet=g.scene;pet.position.set(0,0,0);pet.rotation.set(0,0,0);pet.scale.setScalar(1);
   actor=type==='cat'?new CatActor(pet,g.animations):new ClipActor(type,pet,g.animations);
+  scene.add(actor.root);
 }
 // gesto curto nas telas de escolha e do nascimento
 function gesture(act){actor.perform(act)}
@@ -177,45 +187,81 @@ function say(t){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(msg
 function screen(s){
   mode=s;for(const id of['sel','hatch','room'])$(id).hidden=id!==s;
   house.group.visible=s==='room';stage.visible=s!=='room';eggG.visible=s==='hatch';$('bubble').hidden=true;
-  light(false);if(s!=='room'){camX=0;sun.position.set(4,9,7);sun.target.position.set(0,0,0)}resize();
+  light(false);if(s!=='room'){camX=camZ=0;sun.position.set(4,9,7);sun.target.position.set(0,0,0)}resize();
 }
 function light(dark){hemi.intensity=dark?.25:.8;sun.intensity=dark?.4:2;renderer.toneMappingExposure=dark?.65:1}
 
 for(const[k,p]of Object.entries(PETS)){const b=document.createElement('button');b.className='pick';b.dataset.k=k;b.innerHTML=`<span>${p.i}</span>${p.n}`;b.onclick=()=>pick(k);$('picks').append(b)}
 function pick(k){choice=k;$('desc').textContent=`${TRAITS[k].jeito}. ${PETS[k].d}`;document.querySelectorAll('.pick').forEach(b=>b.classList.toggle('on',b.dataset.k===k));showPet(k);gesture('greet');beep(PETS[k].pitch)}
 function goSelect(){screen('sel');pick(choice)}
+const EGGS='tecpets-eggs';
 $('start').onclick=()=>{
-  save={type:choice,name:$('name').value.trim()||PETS[choice].n,coins:50,food:65,energy:80,fun:60,clean:70,love:50,bond:10,bowl:null,at:Date.now(),hatched:false};
+  let n=0;try{n=+localStorage.getItem(EGGS)||0}catch{}
+  save={type:choice,name:$('name').value.trim()||PETS[choice].n,coins:50,food:65,energy:80,fun:60,clean:70,love:50,bond:10,bowl:null,at:Date.now(),hatched:false,egg:newEgg(choice,!n)};
   store();goHatch();
 };
+let visor=null,crack=null,eggR=1,eggH=2.4,hatching=false,inside=false;
+{const bb=new THREE.Box3().setFromObject(M.egg.scene),v=bb.getSize(new THREE.Vector3());eggR=v.x/2;eggH=v.y}
 function goHatch(){
-  screen('hatch');pet.visible=false;taps=0;M.egg.scene.visible=true;M.eggopen.scene.visible=false;eggG.scale.setScalar(1);
-  $('hint').textContent='Toque no ovo 3 vezes para chocar';
+  save.egg??=newEgg(save.type,true);
+  screen('hatch');taps=0;hatching=false;inside=false;eggG.scale.setScalar(1);M.egg.scene.visible=true;M.eggopen.scene.visible=false;
+  if(visor){eggG.remove(visor,crack)}
+  const cy=M.egg.scene.position.y+new THREE.Box3().setFromObject(M.egg.scene).getSize(new THREE.Vector3()).y/2;
+  visor=visorEgg(eggR,eggH);crack=cracks(eggR,eggH);visor.position.y=crack.position.y=cy;visor.visible=crack.visible=false;eggG.add(visor,crack);
+  actor.root.visible=false;actor.setScale(1);resize();eggUI();syncEgg(save.egg,save.name);
 }
+// coloca o pet dormindo, meio de lado, dentro do visor
+function tuck(){
+  inside=true;actor.perform('sleep');for(let i=0;i<120;i++)actor.update(.05);
+  actor.root.position.set(0,0,0);actor.root.rotation.set(0,0,0);actor.root.scale.setScalar(1);actor.root.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(actor.root),size=bb.getSize(new THREE.Vector3()),mid=bb.getCenter(new THREE.Vector3());
+  const k=Math.min(eggH*.55/size.y,eggR*1.5/Math.max(size.x,size.z));
+  actor.k=k;actor.root.scale.setScalar(k);actor.root.rotation.set(0,.55,.28);
+  const off=mid.multiplyScalar(k).applyEuler(actor.root.rotation);
+  actor.root.position.set(0,visor.position.y-eggH*.04,0).sub(off);
+}
+function eggUI(){
+  const e=save.egg,p=progress(e),t=temp(e);
+  $('eggPct').textContent=`${Math.floor(p*100)}% · falta ${left(e)}`;$('eggBar').style.width=p*100+'%';
+  $('temp').textContent=`${(30+t*.12).toFixed(1)}°C`;
+  $('sexHint').textContent=p<.6?(p<.3?'Quente tende a fêmea, frio a macho. Vale o que estiver entre 30% e 60%.':'Definindo o sexo agora: '+(t>55?'tendendo a fêmea ♀':t<45?'tendendo a macho ♂':'deixando a sorte decidir')):'O sexo já foi definido. Surpresa no nascimento!';
+  $('cold').disabled=$('hot').disabled=p>=.6;
+  $('hint').textContent=p>=1?'Toque no ovo para o pet nascer!':p>=.9?'Olhe no visor: ele está dormindo':p>=.6?'Há rachaduras com luz saindo':p>=.3?'O ovo está se mexendo':'O ovo está quietinho';
+  if(p>=.6&&!save.sex){save.sex=sexOf(e);store()}
+  crack.visible=p>=.6&&p<.9;
+  const see=p>=.9&&!hatching;
+  if(see&&!inside){tuck();beep(PETS[save.type].pitch)}
+  visor.visible=see;actor.root.visible=see||hatching;if(!hatching)M.egg.scene.visible=p<.9;
+}
+$('cold').onclick=()=>{setTemp(save.egg,temp(save.egg)-10);store();eggUI();beep(300,1)};
+$('hot').onclick=()=>{setTemp(save.egg,temp(save.egg)+10);store();eggUI();beep(600,1)};
+$('skip').onclick=()=>{const e=save.egg,p=progress(e),next=[.3,.6,.9,1].find(v=>v>p+.001)??1;e.start=Date.now()-e.dur*next-50;store();eggUI();syncEgg(e,save.name)};
+$('eggReset').onclick=()=>{syncEgg(null);save=null;try{localStorage.removeItem(KEY)}catch{}actor.root.rotation.set(0,0,0);actor.root.position.set(0,0,0);goSelect()};
 function hitEgg(){
-  if(taps>=3)return;taps++;shake=.5;beep(300+taps*150,taps);
-  if(taps<3){$('hint').textContent=`Mais ${3-taps}...`;return}
-  $('hint').textContent='Está abrindo!';
-  setTimeout(()=>{$('flash').style.opacity=1},700);
-  setTimeout(()=>{M.egg.scene.visible=false;M.eggopen.scene.visible=true;pet.visible=true;pet.scale.setScalar(.36);pet.position.set(0,1.9,.3);$('flash').style.opacity=0},1100);
-  setTimeout(()=>{$('flash').style.opacity=1},2900);
-  setTimeout(()=>{save.hatched=true;store();goRoom();$('flash').style.opacity=0;say(`Oi! Eu sou ${save.name}!`);beep(PETS[save.type].pitch,3)},3300);
+  if(hatching)return;const p=progress(save.egg);shake=p>=.3?.5:.15;beep(300+p*400,1);
+  if(p<1)return;
+  hatching=true;try{localStorage.setItem(EGGS,String((+localStorage.getItem(EGGS)||0)+1))}catch{}
+  const c=save.sex==='f'?'#ffc4e4':'#bfe4ff';
+  setTimeout(()=>{$('flash').style.background=c;$('flash').style.opacity=1},300);
+  setTimeout(()=>{visor.visible=crack.visible=M.egg.scene.visible=false;M.eggopen.scene.visible=true;actor.root.visible=true;actor.root.rotation.set(0,0,0);actor.root.position.set(0,1.9,.3);actor.k=.36;actor.root.scale.setScalar(.36);actor.idle();$('flash').style.opacity=0},800);
+  setTimeout(()=>{$('flash').style.opacity=1},2600);
+  setTimeout(()=>{save.hatched=true;save.born=Date.now();store();syncEgg(null);goRoom();$('flash').style.opacity=0;say(`Oi! Eu sou ${save.name} ${save.sex==='f'?'♀':'♂'}`);beep(PETS[save.type].pitch,3)},3000);
 }
 
 // ---- casa ----
 const hooks={say,who,ball,
   bowl:()=>save.bowl,
   eat:()=>{if(!save.bowl)return false;return true},
-  ate:()=>{const f=FOOD[save.bowl];if(!f)return;add('food',f.food);add('fun',f.fun);add('clean',f.clean);save.bowl=null;life.bond(2);emit(heartG,heartM,4,3,1.5,actor.x);say('Nham!')},
-  fx:t=>{const x=actor.x;if(t==='bubble')emit(bubbleG,bubbleM,45,.3,3,x);else emit(heartG,t==='note'?zM:heartM,t==='note'?5:8,3,1.5,x);beep(PETS[save.type].pitch)}
+  ate:()=>{const f=FOOD[save.bowl];if(!f)return;add('food',f.food);add('fun',f.fun);add('clean',f.clean);save.bowl=null;life.bond(2);emit(heartG,heartM,4,1.5,1.5,actor.x,actor.z);say('Nham!')},
+  fx:t=>{const x=actor.x;if(t==='bubble')emit(bubbleG,bubbleM,45,.3,3,x,actor.z);else emit(heartG,t==='note'?zM:heartM,t==='note'?5:8,1.5,1.5,x,actor.z);beep(PETS[save.type].pitch)}
 };
 function goRoom(){
-  save.bond??=10;save.bowl??=null;
-  showPet(save.type);screen('room');
+  save.bond??=10;save.bowl??=null;save.born??=Date.now()-26*864e5;save.sex??=Math.random()<.5?'f':'m';
+  showPet(save.type);screen('room');actor.setScale(BASE*stageOf(save.born).size);
   life=new Life(save.type,actor,save,hooks);
-  actor.place(-5,.8);follow=true;viewX=camX=-5;shown='';drawAnims();$('anims').hidden=true;
-  $('who').textContent=`${PETS[save.type].i} ${save.name}`;hud();
-  if(save.bond>=30)life.start({label:'vindo te receber',spot:{x:-5,z:2.4,yaw:0},perform:'greet',sec:4,onBegin:()=>hooks.fx('heart')});
+  actor.place(-6,6);follow=true;viewX=camX=-6;viewZ=camZ=5;shown='';drawAnims();$('anims').hidden=true;
+  hud();
+  if(save.bond>=30)life.start({label:'vindo te receber',spot:{x:-5,z:8,yaw:0},perform:'greet',sec:4,onBegin:()=>hooks.fx('heart')});
 }
 $('bars').innerHTML=NEEDS.map(([k,i])=>`<button class="bar" data-n="${k}">${i}<i><b id="b_${k}"></b></i></button>`).join('');
 $('bars').onclick=e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(n)view({food:'cozinha',energy:'quarto',fun:'sala',clean:'banho',love:'sala'}[n])};
@@ -231,24 +277,25 @@ const ACTS={
  quarto:[['sleep','🌙','Dormir']]
 };
 const FOOD={racao:{c:5,food:35,fun:0,clean:0,color:0x35c8d8},fruta:{c:3,food:18,fun:4,clean:0,color:0xff5468},bolo:{c:10,food:45,fun:12,clean:-6,color:0xff8fc0}};
-const viewRoom=()=>roomAt(follow?actor.x:viewX);
+const viewRoom=()=>follow?roomAt(actor.x,actor.z):roomAt(viewX,viewZ);
 function drawActs(){
   const r=viewRoom(),z=!!life?.act?.sleeping;shown=r+z;$('acts').textContent='';
   for(const[k,i,t]of ACTS[r]){const b=document.createElement('button');b.className='act';const w=k==='sleep'&&z;b.innerHTML=`<span>${w?'☀️':i}</span>${w?'Acordar':t}`;b.onclick=()=>act(k);$('acts').append(b)}
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
   $('follow').classList.toggle('on',follow);
 }
-function view(r){follow=false;viewX=ROOMS[r].x;drawActs()}
+function view(r){follow=false;viewX=ROOMS[r].x;viewZ=ROOMS[r].z;drawActs()}
 for(const[k,r]of Object.entries(ROOMS)){const b=document.createElement('button');b.dataset.r=k;b.innerHTML=`<span>${r.i}</span>${r.n}`;b.onclick=()=>view(k);$('nav').append(b)}
 $('follow').onclick=()=>{follow=true;drawActs()};
-$('callBtn').onclick=()=>{life.call(follow?actor.x:camX,2);beep(880,3)};
+$('callBtn').onclick=()=>{const q=follow?nearestFree(actor.x,actor.z+1):nearestFree(viewX,viewZ+1.5);life.call(q.x,q.z);beep(880,3)};
+$('age').onclick=()=>{save.born-=3*864e5;store();actor.setScale(BASE*stageOf(save.born).size);say(stageOf(save.born).name+'!')};
 $('bubble').onclick=()=>{follow=true;drawActs()};
 addEventListener('keydown',e=>{const r=Object.keys(ROOMS)[e.key-1];if(r&&mode==='room'&&e.target.tagName!=='INPUT')view(r)});
 function drawAnims(){
   $('anims').textContent='';
   const list=save.type==='cat'?['sentar','deitar','enrolar','limpar','espreguicar','amassar','brincar','cacar','pular','susto','medo','alegria']:Object.keys(actor.clips).sort();
   for(const n of list){const b=document.createElement('button');b.textContent=n.replace('_',' ');
-    b.onclick=()=>{life.act=life.exit=life.ask=null;life.lift=0;life.wait=8;life.label=n;save.type==='cat'?actor.play(n):(actor.idle(),actor.play(n,true))};$('anims').append(b)}
+    b.onclick=()=>{life.act=life.exit=life.ask=null;life.lift=0;actor.lift(0);life.wait=8;life.label=n;save.type==='cat'?actor.play(n):(actor.idle(),actor.play(n,true))};$('anims').append(b)}
 }
 $('animBtn').onclick=()=>{$('anims').hidden=!$('anims').hidden};
 function wake(){life.finish();add('energy',0);say('Acordei!')}
@@ -269,14 +316,14 @@ function act(k){
   }else if(k==='play'){
     if(save.energy<12)return say('Estou cansado...');
     life.satisfy('fun');ballT=2.2;
-    const tx=-5+(Math.random()-.5)*6,tz=.3+Math.random()*1.8;ballFrom.copy(ball.position);ballTo.set(tx,.4,tz);
-    life.start({label:'correndo atrás da bola',spot:{x:tx,z:Math.max(LIMIT.z0,tz-1.2),yaw:0},perform:'play',sec:3.5,onEnd:()=>{add('fun',20);add('energy',-8);add('clean',-6);save.coins+=8;say('+8 moedas!')}});
+    const q=nearestFree(-5+(Math.random()-.5)*6,5.5+(Math.random()-.5)*5),tx=q.x,tz=q.z;ballFrom.copy(ball.position);ballTo.set(tx,.35,tz);
+    life.start({label:'correndo atrás da bola',spot:{...nearestFree(tx,tz-.8),yaw:0},perform:'play',sec:3.5,onEnd:()=>{add('fun',20);add('energy',-8);add('clean',-6);save.coins+=8;say('+8 moedas!')}});
   }else if(k==='bath'){
     life.satisfy('clean');life.start(life.bath());
   }else{
     const brush=k==='brush';
     if(!brush)life.satisfy('love');
-    life.start({label:brush?'sendo escovado':'ganhando carinho',spot:{x:camX,z:1.6,yaw:0},perform:brush?'brush':'love',sec:4,onBegin:()=>hooks.fx(brush?'bubble':'heart'),
+    life.start({label:brush?'sendo escovado':'ganhando carinho',spot:{...nearestFree(actor.x,actor.z),yaw:0},perform:brush?'brush':'love',sec:4,onBegin:()=>hooks.fx(brush?'bubble':'heart'),
       onEnd:()=>{brush?(add('clean',12),add('love',5)):add('love',18);life.bond(2)}});
   }
   beep(p.pitch);hud();store();drawActs();
@@ -293,27 +340,27 @@ const ray=new THREE.Raycaster(),box=new THREE.Box3(),hit=new THREE.Vector3(),gro
 let down=null;const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{
   if(mode==='hatch')return hitEgg();
-  down={x:e.clientX,y:e.clientY,cam:camX,drag:false};el.setPointerCapture(e.pointerId);
+  down={x:e.clientX,y:e.clientY,cam:camX,camz:camZ,drag:false};el.setPointerCapture(e.pointerId);
 });
 el.addEventListener('pointermove',e=>{
-  if(!down||mode!=='room')return;const dx=e.clientX-down.x;
-  if(Math.abs(dx)>10)down.drag=true;
-  if(down.drag){const unit=2*cam.position.z*Math.tan(THREE.MathUtils.degToRad(18))/innerHeight;follow=false;viewX=camX=Math.max(-15,Math.min(15,down.cam-dx*unit))}
+  if(!down||mode!=='room')return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+  if(Math.hypot(dx,dy)>10)down.drag=true;
+  if(down.drag){const unit=2*dist()*Math.tan(THREE.MathUtils.degToRad(18))/innerHeight;follow=false;viewX=camX=clampX(down.cam-dx*unit);viewZ=camZ=clampZ(down.camz-dy*unit/Math.sin(TILT))}
 });
 el.addEventListener('pointercancel',()=>down=null);
 el.addEventListener('pointerup',e=>{
   const d=down;down=null;if(!d||d.drag){if(d&&mode==='room')drawActs();return}
   ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:-e.clientY/innerHeight*2+1},cam);
-  box.setFromObject(pet);const on=ray.ray.intersectBox(box,hit);
+  box.setFromObject(actor.root);const on=ray.ray.intersectBox(box,hit);
   if(mode==='sel'){if(on){gesture('love');beep(PETS[choice].pitch)}return}
   if(mode!=='room')return;
   if(on){
     if(life.act?.sleeping)return wake();
-    add('love',4);life.bond(1);life.satisfy('love');emit(heartG,heartM,4,hit.y,1.5,actor.x);beep(PETS[save.type].pitch);
+    add('love',4);life.bond(1);life.satisfy('love');emit(heartG,heartM,4,hit.y,1.5,actor.x,actor.z);beep(PETS[save.type].pitch);
     if(!life.act?.hopped&&!life.exit)life.start({label:'ganhando carinho',spot:{x:actor.x,z:actor.z,yaw:0},perform:'love',sec:3});
     hud();store();
-  }else if(ray.ray.intersectPlane(ground,hit)&&hit.z>-3&&Math.abs(hit.x)<LIMIT.x){
-    life.call(hit.x,Math.max(LIMIT.z0,Math.min(LIMIT.z1,hit.z)));
+  }else if(ray.ray.intersectPlane(ground,hit)&&Math.abs(hit.z)<10&&Math.abs(hit.x)<12){
+    const q=nearestFree(hit.x,hit.z);life.call(q.x,q.z);
   }
 });
 
@@ -321,12 +368,14 @@ function resize(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
-function frameCamera(dt){
-  const d=(cam.aspect<1?Math.max(17,9.4/cam.aspect):17)*zoom;
-  cam.position.set(camX,2.4+d*.22,d);cam.lookAt(camX,mode==='sel'?1.3:2.1,0);
+const TILT=.66; // ~38° olhando de cima
+const dist=()=>(cam.aspect<1?Math.min(40,13/cam.aspect):23)*zoom;
+function frameCamera(){
+  if(mode!=='room'){const d=cam.aspect<1?Math.max(17,9.4/cam.aspect):17;cam.position.set(0,2.4+d*.22,d);cam.lookAt(0,mode==='sel'?1.3:2.1,0);return}
+  const d=dist();cam.position.set(camX,1+d*Math.sin(TILT),camZ+d*Math.cos(TILT));cam.lookAt(camX,1,camZ);
 }
 
-function decay(s){add('food',-s*.22);add('fun',-s*.11);add('clean',-s*.07);add('love',-s*.08);add('energy',life?.sleeping?s*2.5:-s*.11)}
+function decay(s){add('food',-s*.22);add('fun',-s*.11);add('clean',-s*.07);add('love',-s*.08);add('energy',life?.sleeping?s*2.5:-s*.11*(save.born&&stageOf(save.born).baby?1.8:1))}
 if(save?.hatched){choice=save.type;const away=Math.min((Date.now()-save.at)/1000,28800);decay(away*.01);goRoom()}
 else if(save){choice=save.type;showPet(choice);goHatch()}
 else goSelect();
@@ -335,41 +384,41 @@ const clock=new THREE.Clock(),head=new THREE.Vector3();let acc=0,t=0,zz=0;
 function update(dt){
   t+=dt;
   actor.update(dt);
-  if(mode==='sel'&&save?.type!=='cat'&&choice!=='cat')pet.rotation.y=Math.sin(t*.5)*.45;
+  if(mode==='sel'&&choice!=='cat')pet.rotation.y=Math.sin(t*.5)*.45;
+  if(mode==='hatch'&&!hatching&&(acc+=dt)>=.5){acc=0;eggUI();if(progress(save.egg)>=.3&&progress(save.egg)<.9&&Math.random()<.2)shake=.35}
   if(mode==='hatch'){shake=Math.max(0,shake-dt*.6);eggG.rotation.z=Math.sin(t*38)*shake*.25;eggG.position.y=Math.abs(Math.sin(t*19))*shake*.3}
   if(mode==='room'&&life){
     life.update(dt);
-    if(life.lift)pet.position.y=life.lift;else if(save.type==='cat')pet.position.y=0;
-    if(ballT>0){ballT-=dt;const k=Math.min(1,(2.2-ballT)/1);ball.position.lerpVectors(ballFrom,ballTo,k);ball.position.y=.4+Math.abs(Math.sin(k*Math.PI*2))*2*(1-k);ball.rotation.x+=dt*6}
-    if(life.act?.carry&&life.act.phase==='go')ball.position.set(actor.x+Math.sin(actor.yaw)*1.7,1,actor.z+Math.cos(actor.yaw)*1.7);
-    else if(ball.position.y>.4&&ballT<=0)ball.position.y=Math.max(.4,ball.position.y-dt*5);
+    actor.lift(life.lift||0);
+    if(ballT>0){ballT-=dt;const k=Math.min(1,(2.2-ballT)/1);ball.position.lerpVectors(ballFrom,ballTo,k);ball.position.y=.35+Math.abs(Math.sin(k*Math.PI*2))*2*(1-k);ball.rotation.x+=dt*6}
+    if(life.act?.carry&&life.act.phase==='go')ball.position.set(actor.x+Math.sin(actor.yaw),.6,actor.z+Math.cos(actor.yaw));
+    else if(ball.position.y>.35&&ballT<=0)ball.position.y=Math.max(.35,ball.position.y-dt*5);
     house.kib.visible=!!save.bowl;
-    if(follow)viewX=actor.x;
-    camX+=(Math.max(-15,Math.min(15,viewX))-camX)*Math.min(1,dt*3);
-    zoom+=((follow&&!life.act?.phase?.startsWith('go')?.9:1)-zoom)*Math.min(1,dt*1.5);
-    sun.position.set(camX+4,9,7);sun.target.position.set(camX,0,0);
+    if(follow){viewX=actor.x;viewZ=actor.z}
+    camX+=(clampX(viewX)-camX)*Math.min(1,dt*3);camZ+=(clampZ(viewZ)-camZ)*Math.min(1,dt*3);house.update(camZ,dt);
+    zoom+=((follow&&!life.act?.phase?.startsWith('go')?.82:1)-zoom)*Math.min(1,dt*1.5);
+    sun.position.set(5,18,9);sun.target.position.set(0,0,0);
     light(life.sleeping&&viewRoom()==='quarto');
-    if(life.sleeping&&(zz+=dt)>1){zz=0;emit(heartG,zM,1,3.5,1,actor.x)}
-    if((acc+=dt)>=1){acc=0;decay(1);save.at=Date.now();hud();store()}
+    if(life.sleeping&&(zz+=dt)>1){zz=0;emit(heartG,zM,1,2,1,actor.x,actor.z)}
+    if((acc+=dt)>=1){acc=0;decay(1);save.at=Date.now();hud();store();
+      const st=stageOf(save.born);actor.setScale(BASE*st.size);$('who').textContent=`${PETS[save.type].i} ${save.name} ${save.sex==='f'?'♀':'♂'} · ${st.name}`}
     if(viewRoom()+!!life.act?.sleeping!==shown)drawActs();
-    $('status').textContent=`${save.name} · ${ROOMS[life.room].n} · ${life.status} · 💞 ${Math.round(save.bond)}`;
+    $('status').textContent=`${ROOMS[life.room].n} · ${life.status} · 💞 ${Math.round(save.bond)}`;
   }else zoom=1;
 }
 function bubble(){
   const b=$('bubble');if(mode!=='room'||!life?.ask){b.hidden=true;return}
-  head.set(actor.x,pet.position.y+5,actor.z).project(cam);
+  head.set(actor.x,actor.root.position.y+5.6*actor.k,actor.z).project(cam);
   const x=(head.x+1)/2*innerWidth,off=x<40?'⬅ ':x>innerWidth-40?' ➡':'';
   b.hidden=false;const txt=x<40?off+life.ask:life.ask+off;if(b.textContent!==txt)b.textContent=txt;
   b.style.left=Math.max(46,Math.min(innerWidth-46,x))+'px';b.style.top=Math.max(190,(1-head.y)/2*innerHeight)+'px';
 }
-// salva ao sair do app
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&save){save.at=Date.now();store()}else if(!document.hidden&&save?.hatched&&life){decay(Math.min((Date.now()-save.at)/1000,28800)*.01);clock.getDelta()}});
 window.__game={update,get life(){return life},get actor(){return actor},get save(){return save}};
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);
   update(dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.o.position.y+=q.v*dt;q.o.rotation.y+=dt*2;if(q.t<0){scene.remove(q.o);parts.splice(i,1)}}
-  frameCamera(dt);bubble();
+  frameCamera();bubble();
   renderer.render(scene,cam);
 });
 </script>

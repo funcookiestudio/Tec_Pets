@@ -1,4 +1,4 @@
-import {SPOTS,ROOMS,LIMIT,roomAt} from './house.js';
+import {SPOTS,ROOMS,roomAt,nearestFree} from './house.js';
 // Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=v=>Math.max(0,Math.min(100,v));
 export const TRAITS={
@@ -16,7 +16,7 @@ export class Life{
     this.kind=kind;this.a=actor;this.s=save;this.h=hooks;this.t=TRAITS[kind];
     this.act=null;this.wait=2;this.ask=null;this.label='olhando em volta';this.cool={};this.time=0;
   }
-  get room(){return roomAt(this.a.x)}
+  get room(){return roomAt(this.a.x,this.a.z)}
   start(act){
     if(this.act?.hopped||this.lift>.05){ // primeiro desce da banheira/cama
       const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;return;
@@ -30,13 +30,13 @@ export class Life{
     this.stop()}
 
   // ---- atividades ----
-  here(dx=0){return {x:Math.max(-LIMIT.x,Math.min(LIMIT.x,this.a.x+dx)),z:rnd(0,1.5),yaw:0}}
-  randomSpot(room){return {x:ROOMS[room].x+rnd(-3,3),z:rnd(-.6,2.2),yaw:rnd(-1,1)}}
+  here(dx=0){return {...nearestFree(this.a.x+dx,this.a.z+rnd(-1,1)),yaw:0}}
+  randomSpot(room){return {...nearestFree(ROOMS[room].x+rnd(-4,4),ROOMS[room].z+rnd(-3,3)),yaw:rnd(-1,1)}}
   eat(){return {label:'comendo',spot:SPOTS.pote,perform:'eat',sec:5,onBegin:()=>{if(!this.h.eat()){this.start(this.beg('food'))}},onEnd:()=>this.h.ate()}}
-  sleep(forced){return {label:'dormindo',spot:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:!forced&&false}}
+  sleep(forced){return {label:'dormindo',spot:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
   bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),
     onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.say('Limpinho!')}}}
-  beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:11.6,z:1,yaw:0},love:this.here()}[need];
+  beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:3.8,z:-4.5,yaw:0},love:this.here()}[need];
     return {label:'pedindo atenção',spot,perform:'ask',sec:22,ask:ASK[need],need}}
   sulk(){return {label:'emburrado',spot:SPOTS.canto,perform:'sulk',sec:12,ask:'😒'}}
   quirk(q){
@@ -44,8 +44,8 @@ export class Life{
     if(q==='groom')return {label:'se lambendo',spot:this.here(rnd(-2,2)),perform:'groom',sec:9,onEnd:()=>{this.s.clean=clamp(this.s.clean+6)}};
     if(q==='sing')return {label:'cantando',spot:this.here(rnd(-2,2)),perform:'sing',sec:5,onBegin:()=>this.h.fx('note')};
     if(q==='stash')return {label:'pegando comida',spot:SPOTS.pote,perform:'eat',sec:2,onEnd:()=>this.start({label:'escondendo comida',spot:SPOTS.esconderijo,perform:'hide',sec:4})};
-    if(q==='fetch')return {label:'buscando a bola',spot:{x:this.h.ball.position.x,z:this.h.ball.position.z-.9,yaw:0},perform:'greet',sec:.6,onEnd:()=>{
-      this.start({label:'trazendo a bola',spot:{x:-5,z:1,yaw:0},carry:true,perform:'ask',sec:8,ask:'🎾',need:'fun'})}};
+    if(q==='fetch')return {label:'buscando a bola',spot:{x:this.h.ball.position.x,z:this.h.ball.position.z-.7,yaw:0},perform:'greet',sec:.6,onEnd:()=>{
+      this.start({label:'trazendo a bola',spot:{x:-4,z:7,yaw:0},carry:true,perform:'ask',sec:8,ask:'🎾',need:'fun'})}};
     return explore;
   }
   decide(){
@@ -82,19 +82,19 @@ export class Life{
     this.time+=dt;const a=this.a;this.lift??=0;
     const ex=this.exit;
     if(ex){ex.t+=dt/.7;const k=Math.min(1,ex.t);
-      a.place(ex.from.x+(ex.to.x-ex.from.x)*k,ex.from.z+(ex.to.z-ex.from.z)*k);this.lift=ex.h*(1-k)+Math.sin(Math.PI*k)*1.8*(ex.to.x!==ex.from.x);
+      a.place(ex.from.x+(ex.to.x-ex.from.x)*k,ex.from.z+(ex.to.z-ex.from.z)*k);this.lift=ex.h*(1-k)+Math.sin(Math.PI*k)*1.4*(ex.to.x!==ex.from.x);
       if(k>=1){this.exit=null;this.lift=0;ex.next?this.start(ex.next):this.stop()}
       return;
     }
     const c=this.act;
     if(!c){if((this.wait-=dt)<=0)this.decide();return}
     if(c.phase==='go'){
-      if(a.arrived||this.time-this.t0>45){
+      if(a.arrived||this.time-this.t0>60){
         if(c.hop){c.phase='hop';c.k=0;c.from={x:a.x,z:a.z};a.idle()}else{c.phase='face';c.f=0;a.face(c.spot.yaw)}
       }
     }else if(c.phase==='hop'){
       c.k=Math.min(1,c.k+dt/.8);a.place(c.from.x+(c.spot.x-c.from.x)*c.k,c.from.z+(c.spot.z-c.from.z)*c.k);
-      this.lift=Math.sin(Math.PI*c.k)*2+(c.spot.h||0)*c.k;
+      this.lift=Math.sin(Math.PI*c.k)*1.5+(c.spot.h||0)*c.k;
       if(c.k>=1){c.hopped=true;c.phase='face';c.f=0;a.face(c.spot.yaw)}
     }else if(c.phase==='face'){
       if(a.arrived||(c.f+=dt)>3){c.phase='do';if(c.spot.h&&!c.hop)this.lift=c.spot.h;a.perform(c.perform);if(c.ask)this.ask=c.ask;c.onBegin?.()}

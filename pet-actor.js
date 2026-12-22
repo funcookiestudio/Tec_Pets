@@ -1,21 +1,25 @@
 import * as THREE from 'three';
 import {CatPet,PRIO} from './cat-brain.js';
-import {LIMIT} from './house.js';
+import {findPath} from './house.js';
 // Duas formas de mover um pet com a mesma interface: go, face, perform, idle, update, arrived, x, z.
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=a=>a[Math.random()*a.length|0];
 const CATSEQ={eat:'comer',sleep:'sono',play:'brincar',bath:'banho',brush:'escovar',love:'carinho',greet:'oi',ask:'miar',sulk:'deitar',hide:'farejar',
   sit:'sentar',lie:'deitar',groom:'limpar',stretch:'espreguicar',knead:'amassar',look:'observar',curl:'enrolar',hunt:'cacar',jump:'pular'};
+// Cada ator tem um grupo "root" com a escala do pet; o modelo anda em coordenadas locais (mundo / escala).
 export class CatActor{
   constructor(model,animations){
-    this.cat=new CatPet(model,animations,{autonomy:false,area:{x:0,z:.8,rx:60,rz:2.1}});this.o=model;
-    this.what=null;
+    this.root=new THREE.Group();this.root.add(model);this.k=1;
+    this.cat=new CatPet(model,animations,{autonomy:false,area:{x:0,z:0,rx:1e4,rz:1e4}});this.o=model;this.what=null;
   }
-  get x(){return this.o.position.x} get z(){return this.o.position.z} get yaw(){return this.cat.heading}
-  place(x,z){this.o.position.set(x,0,z)}
-  go(x,z){const far=Math.hypot(x-this.x,z-this.z);this.what=null;
-    this.cat.do('ir',[this.cat.stand(),{t:'move',to:{x,z},gait:far>5?'run':'follow',stop:.35,timeout:60}],PRIO.player)}
+  setScale(k){const x=this.x,z=this.z;this.k=k;this.root.scale.setScalar(k);this.place(x,z)}
+  get x(){return this.o.position.x*this.k} get z(){return this.o.position.z*this.k} get yaw(){return this.cat.heading}
+  place(x,z){this.o.position.x=x/this.k;this.o.position.z=z/this.k}
+  lift(y){this.root.position.y=y}
+  go(x,z){const path=findPath(this,{x,z});let far=0,p=this;for(const q of path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
+    this.what=null;
+    this.cat.do('ir',[this.cat.stand(),...path.map(q=>({t:'move',to:{x:q.x/this.k,z:q.z/this.k},gait:far>3?'run':'follow',stop:.45,timeout:30}))],PRIO.player)}
   get arrived(){return !this.cat.busy}
-  face(yaw){this.what=null;this.cat.do('virar',[this.cat.stand(),{t:'face',x:this.x+Math.sin(yaw)*9,z:this.z+Math.cos(yaw)*9}],PRIO.player)}
+  face(yaw){this.what=null;const o=this.o.position;this.cat.do('virar',[this.cat.stand(),{t:'face',x:o.x+Math.sin(yaw)*9,z:o.z+Math.cos(yaw)*9}],PRIO.player)}
   perform(act){this.what=act;this.cat.run(CATSEQ[act]||'observar',PRIO.player)}
   idle(){this.what=null;this.cat.do('parar',[this.cat.stand()],PRIO.player)}
   update(dt){this.cat.update(dt);if(this.what&&this.what!=='sleep'&&!this.cat.busy)this.cat.run(CATSEQ[this.what]||'observar',PRIO.player)}
@@ -39,13 +43,15 @@ const ACT={
 };
 export class ClipActor{
   constructor(kind,model,animations){
-    this.kind=kind;this.o=model;this.mixer=new THREE.AnimationMixer(model);this.clips={};
+    this.kind=kind;this.o=model;this.root=new THREE.Group();this.root.add(model);this.k=1;this.path=[];this.mixer=new THREE.AnimationMixer(model);this.clips={};
     for(const c of animations)this.clips[c.name.slice(c.name.indexOf('_')+1)]=this.mixer.clipAction(c);
-    this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.lift=0;this.liftTo=0;
+    this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.alt=0;this.liftTo=0;
     this.play('Idle');
   }
-  get x(){return this.o.position.x} get z(){return this.o.position.z} get yaw(){return this.o.rotation.y}
-  place(x,z){this.o.position.set(x,0,z)}
+  setScale(k){const x=this.x,z=this.z;this.k=k;this.root.scale.setScalar(k);this.place(x,z)}
+  get x(){return this.o.position.x*this.k} get z(){return this.o.position.z*this.k} get yaw(){return this.o.rotation.y}
+  place(x,z){this.o.position.x=x/this.k;this.o.position.z=z/this.k}
+  lift(y){this.root.position.y=y}
   play(name,once=false){
     const a=this.clips[name]||this.clips.Idle;
     a.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;
@@ -54,8 +60,9 @@ export class ClipActor{
     if(once){this.what=name;this.left=a.getClip().duration}
   }
   go(x,z){
-    const m=MOVE[this.kind],far=Math.hypot(x-this.x,z-this.z)>5,[clip,speed,lift=0]=far?m.run:m.walk;
-    this.target={x,z};this.speed=speed;this.liftTo=lift;this.what=null;this.turn=null;this.play(clip);
+    this.path=findPath(this,{x,z});let far=0,p=this;for(const q of this.path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
+    const m=MOVE[this.kind],[clip,speed,lift=0]=far>4?m.run:m.walk;
+    this.target=this.path.shift();this.speed=speed*1.35;this.liftTo=lift;this.what=null;this.turn=null;this.play(clip);this.cur.timeScale=1.35;
   }
   get arrived(){return !this.target&&this.turn===null}
   face(yaw){this.target=null;this.turn=yaw;this.what=null;this.play('Idle')}
@@ -68,18 +75,17 @@ export class ClipActor{
   update(dt){
     const p=this.o.position,r=this.o.rotation;
     if(this.target){
-      const dx=this.target.x-p.x,dz=this.target.z-p.z,d=Math.hypot(dx,dz),step=this.speed*dt;
-      r.y+=wrap(Math.atan2(dx,dz)-r.y)*Math.min(1,dt*7);
-      if(d<=Math.max(step,.08)){p.x=this.target.x;p.z=this.target.z;this.target=null;this.liftTo=0;this.play('Idle')}
+      const tx=this.target.x/this.k,tz=this.target.z/this.k,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),step=this.speed*dt;
+      r.y+=wrap(Math.atan2(dx,dz)-r.y)*Math.min(1,dt*8);
+      if(d<=Math.max(step,.08)){p.x=tx;p.z=tz;this.target=this.path.shift()||null;if(!this.target){this.liftTo=0;this.play('Idle')}}
       else{p.x+=dx/d*step;p.z+=dz/d*step}
-      p.z=Math.max(LIMIT.z0,Math.min(LIMIT.z1,p.z));
     }else if(this.turn!==null){
       const d=wrap(this.turn-r.y);r.y+=d*Math.min(1,dt*6);if(Math.abs(d)<.08)this.turn=null;
     }else if(this.what&&this.what!=='sleep'&&(this.left-=dt)<=0){
       const list=ACT[this.kind][this.what];
       if(list){this.play(rand(list));this.left=2.6}else{this.what=null;this.play('Idle')}
     }
-    this.lift+=(this.liftTo-this.lift)*Math.min(1,dt*4);p.y=this.lift;
+    this.alt+=(this.liftTo-this.alt)*Math.min(1,dt*4);p.y=this.alt;
     this.mixer.update(dt);
   }
   dispose(){this.mixer.stopAllAction()}
