@@ -1,1 +1,1 @@
-window.PUSH_SERVER=''; // endereço do servidor de avisos (push-server/)
+window.PUSH_SERVER='https://tec-pets-push.funcookiestudio.workers.dev'; // endereço do servidor de avisos (push-server/)
