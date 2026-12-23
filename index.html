@@ -154,6 +154,10 @@ import {beeClips} from './bee-anim.js';
 import {chamClips} from './cham-anim.js';
 import {updateCamo} from './camo.js';
 import {pengClips} from './peng-anim.js';
+import {sealClips} from './seal-anim.js';
+import {bettaClips} from './betta-anim.js';
+import {clownClips} from './clown-anim.js';
+import {owlClips} from './owl-anim.js';
 import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
 import {newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
@@ -170,7 +174,11 @@ const PETS={
  cockatiel:{n:'Calopsita',i:'🐦',d:'Tagarela e musical. Canta e bate as asas.',pitch:1100,tap:'Chirp',eat:'Head_Tilt',play:'Fly',bath:'Wing_Flap',rest:'Head_Tilt'},
  bee:{n:'Abelha',i:'🐝',d:'Robozinha zumbidora. Bate as quatro asas e voa pela casa.',pitch:880,tap:'Buzz',eat:'Eat',play:'Fly',bath:'Shake',rest:'Antennae',extra:['Look_Around','Antennae','Stretch','Buzz']},
  chameleon:{n:'Camaleão',i:'🦎',d:'Tranquilo e observador. Parado, ele se camufla com o chão.',pitch:420,tap:'Tail_Curl',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Tail_Curl','Shake']},
- penguin:{n:'Pinguim',i:'🐧',d:'Brincalhão e carinhoso. Anda gingando e bate as asinhas.',pitch:620,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Flap','Wave']}
+ penguin:{n:'Pinguim',i:'🐧',d:'Brincalhão e carinhoso. Anda gingando e bate as asinhas.',pitch:620,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Flap','Wave']},
+ owl:{n:'Coruja',i:'🦉',d:'Sábia e curiosa. Vira a cabeça para tudo e dá voos baixos pela casa.',pitch:440,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Tilt',extra:['Look_Around','Tilt','Stretch','Fly']},
+ clownfish:{n:'Palhaço',i:'🐟',d:'Peixe-palhaço animado. Rebola, dá cambalhotas e não para quieto.',pitch:580,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Wiggle','Wave']},
+ betta:{n:'Betta',i:'🐠',d:'Vaidoso e elegante. Nada pela casa e abre a cauda em leque.',pitch:520,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Flare','Wave']},
+ seal:{n:'Foca',i:'🦭',d:'Manhosa e comilona. Se arrasta pela casa e bate palminhas.',pitch:360,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Clap','Wave']}
 };
 const KEY='robopets-v1',$=id=>document.getElementById(id);
 const NEEDS=[['food','🍖'],['energy','⚡'],['fun','🎾'],['clean','🫧'],['love','💙']];
@@ -382,7 +390,7 @@ async function makeModel(type){
 }
 // abelha e camaleão têm animações feitas em código; o grupo externo guarda a escala, que o jogo redefine no objeto do pet
 function prep(k,g){
-  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1],penguin:[pengClips,.86]}[k];if(!clips)return g;
+  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68]}[k];if(!clips)return g;
   const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations};
 }
 const SPAWN=[[-6,6],[-3,7],[-8,4],[-3,4]],OFF=[0,1.5,-1.5,3];

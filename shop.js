@@ -58,6 +58,34 @@ export const ITEMS={
   t_penguin_1:{c:'petisco',sp:'penguin',qt:5,p:25,i:'❄️',n:'Floco de Nitro',d:'Pacote com 5. Dá alegria e carinho.'},
   y_penguin_0:{c:'toy',sp:'penguin',shape:'aneis',p:80,i:'⭕',n:'Aros de gelo',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   y_penguin_1:{c:'toy',sp:'penguin',shape:'esfera',p:160,i:'🔮',n:'Globo polar',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_seal_0:{c:'racao',sp:'seal',tier:'basica',qt:10,p:20,i:'🐟',n:'Arenque Quântico',d:'Pacote com 10. Enche a barriga.'},
+  r_seal_1:{c:'racao',sp:'seal',tier:'turbo',qt:10,p:35,i:'🦑',n:'Lula de Fótons',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_seal_2:{c:'racao',sp:'seal',tier:'premium',qt:10,p:60,i:'🐙',n:'Polvo Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_seal_0:{c:'petisco',sp:'seal',qt:5,p:25,i:'🐚',n:'Concha de Néon',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_seal_1:{c:'petisco',sp:'seal',qt:5,p:25,i:'🧊',n:'Picolé de Algas',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_seal_0:{c:'toy',sp:'seal',shape:'esfera',p:80,i:'🏐',n:'Bola de equilíbrio',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_seal_1:{c:'toy',sp:'seal',shape:'aneis',p:160,i:'⭕',n:'Aros de maré',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_betta_0:{c:'racao',sp:'betta',tier:'basica',qt:10,p:20,i:'🦐',n:'Larva Holográfica',d:'Pacote com 10. Enche a barriga.'},
+  r_betta_1:{c:'racao',sp:'betta',tier:'turbo',qt:10,p:35,i:'🧬',n:'Artêmia de Plasma',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_betta_2:{c:'racao',sp:'betta',tier:'premium',qt:10,p:60,i:'✨',n:'Krill Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_betta_0:{c:'petisco',sp:'betta',qt:5,p:25,i:'🫧',n:'Bolha de Néon',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_betta_1:{c:'petisco',sp:'betta',qt:5,p:25,i:'⭐',n:'Floco Estelar',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_betta_0:{c:'toy',sp:'betta',shape:'esfera',p:80,i:'🔮',n:'Pérola de luz',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_betta_1:{c:'toy',sp:'betta',shape:'aneis',p:160,i:'⭕',n:'Argolas de corrente',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_clownfish_0:{c:'racao',sp:'clownfish',tier:'basica',qt:10,p:20,i:'🌿',n:'Alga Fotônica',d:'Pacote com 10. Enche a barriga.'},
+  r_clownfish_1:{c:'racao',sp:'clownfish',tier:'turbo',qt:10,p:35,i:'🦠',n:'Plâncton Turbo',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_clownfish_2:{c:'racao',sp:'clownfish',tier:'premium',qt:10,p:60,i:'🪸',n:'Coral Quântico',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_clownfish_0:{c:'petisco',sp:'clownfish',qt:5,p:25,i:'🍡',n:'Gominha de Anêmona',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_clownfish_1:{c:'petisco',sp:'clownfish',qt:5,p:25,i:'🫧',n:'Bolha de Plasma',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_clownfish_0:{c:'toy',sp:'clownfish',shape:'esfera',p:80,i:'🎈',n:'Bola de maré',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_clownfish_1:{c:'toy',sp:'clownfish',shape:'aneis',p:160,i:'⭕',n:'Aros de recife',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_owl_0:{c:'racao',sp:'owl',tier:'basica',qt:10,p:20,i:'🌰',n:'Semente Lunar',d:'Pacote com 10. Enche a barriga.'},
+  r_owl_1:{c:'racao',sp:'owl',tier:'turbo',qt:10,p:35,i:'⚡',n:'Noz de Plasma',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_owl_2:{c:'racao',sp:'owl',tier:'premium',qt:10,p:60,i:'🌌',n:'Grão Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_owl_0:{c:'petisco',sp:'owl',qt:5,p:25,i:'🍪',n:'Biscoito Estelar',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_owl_1:{c:'petisco',sp:'owl',qt:5,p:25,i:'🫐',n:'Mirtilo de Néon',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_owl_0:{c:'toy',sp:'owl',shape:'esfera',p:80,i:'🔭',n:'Orbe do saber',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_owl_1:{c:'toy',sp:'owl',shape:'aneis',p:160,i:'⭕',n:'Argolas de voo',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   av:{c:'vacina',dias:7,p:40,i:'🛰️',n:'Antivírus Orbital',d:'Protege do bug de sistema por 7 dias.'},
   fe:{c:'vacina',dias:15,p:60,i:'🛡️',n:'Escudo Antiferrugem',d:'Protege das juntas rangendo por 15 dias.'},
   fw:{c:'vacina',dias:30,p:90,i:'💾',n:'Firmware Vital',d:'Protege da bateria viciada por 30 dias.'},
@@ -152,7 +180,7 @@ function measure(actor){
     if(n.includes('__')){const b=new THREE.Box3().setFromObject(o,true);if(/_HEAD__/.test(n))H.union(b);if(/_BODY__/.test(n))B.union(b);if(/_EYE/.test(n))E.union(b);if(/_(EAR|CREST)/.test(n))X.union(b)}
     else if(o.isSkinnedMesh){const{skinIndex:I,skinWeight:W,position:P}=o.geometry.attributes;
       for(let i=0;i<P.count;i++){let m=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,m))m=k;const bn=o.skeleton.bones[I.getComponent(i,m)].name;
-        const t=bn==='Head'?H:bn==='Body'?B:/anten|crest/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
+        const t=bn==='Head'?H:bn==='Body'?B:/anten|crest|muzzle|tuft/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
   const all=new THREE.Box3().setFromObject(model,true);if(H.isEmpty())H.copy(all);if(B.isEmpty())B.copy(all);
   const k=R.scale.x,size=b=>b.getSize(new THREE.Vector3()).divideScalar(k),mid=b=>b.getCenter(new THREE.Vector3());
   let head=null,body=null;model.traverse(o=>{if(!head&&/^([A-Z]+_)?HEAD$/i.test(o.name))head=o;if(!body&&/^([A-Z]+_)?(CHEST|BODY)$/i.test(o.name))body=o});
