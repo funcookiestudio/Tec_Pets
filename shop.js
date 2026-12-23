@@ -86,6 +86,13 @@ export const ITEMS={
   t_owl_1:{c:'petisco',sp:'owl',qt:5,p:25,i:'🫐',n:'Mirtilo de Néon',d:'Pacote com 5. Dá alegria e carinho.'},
   y_owl_0:{c:'toy',sp:'owl',shape:'esfera',p:80,i:'🔭',n:'Orbe do saber',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   y_owl_1:{c:'toy',sp:'owl',shape:'aneis',p:160,i:'⭕',n:'Argolas de voo',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_pony_0:{c:'racao',sp:'pony',tier:'basica',qt:10,p:20,i:'🌾',n:'Feno de Fótons',d:'Pacote com 10. Enche a barriga.'},
+  r_pony_1:{c:'racao',sp:'pony',tier:'turbo',qt:10,p:35,i:'🥕',n:'Cenoura de Plasma',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_pony_2:{c:'racao',sp:'pony',tier:'premium',qt:10,p:60,i:'🍎',n:'Maçã Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_pony_0:{c:'petisco',sp:'pony',qt:5,p:25,i:'🧊',n:'Cubo de Açúcar Iônico',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_pony_1:{c:'petisco',sp:'pony',qt:5,p:25,i:'🍀',n:'Trevo Quântico',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_pony_0:{c:'toy',sp:'pony',shape:'esfera',p:80,i:'🔵',n:'Bola magnética',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_pony_1:{c:'toy',sp:'pony',shape:'aneis',p:160,i:'🧲',n:'Ferraduras orbitais',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   av:{c:'vacina',dias:7,p:40,i:'🛰️',n:'Antivírus Orbital',d:'Protege do bug de sistema por 7 dias.'},
   fe:{c:'vacina',dias:15,p:60,i:'🛡️',n:'Escudo Antiferrugem',d:'Protege das juntas rangendo por 15 dias.'},
   fw:{c:'vacina',dias:30,p:90,i:'💾',n:'Firmware Vital',d:'Protege da bateria viciada por 30 dias.'},
@@ -180,7 +187,7 @@ function measure(actor){
     if(n.includes('__')){const b=new THREE.Box3().setFromObject(o,true);if(/_HEAD__/.test(n))H.union(b);if(/_BODY__/.test(n))B.union(b);if(/_EYE/.test(n))E.union(b);if(/_(EAR|CREST)/.test(n))X.union(b)}
     else if(o.isSkinnedMesh){const{skinIndex:I,skinWeight:W,position:P}=o.geometry.attributes;
       for(let i=0;i<P.count;i++){let m=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,m))m=k;const bn=o.skeleton.bones[I.getComponent(i,m)].name;
-        const t=bn==='Head'?H:bn==='Body'?B:/anten|crest|muzzle|tuft/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
+        const t=bn==='Head'?H:bn==='Body'?B:/anten|crest|muzzle|tuft|^ear_/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
   const all=new THREE.Box3().setFromObject(model,true);if(H.isEmpty())H.copy(all);if(B.isEmpty())B.copy(all);
   const k=R.scale.x,size=b=>b.getSize(new THREE.Vector3()).divideScalar(k),mid=b=>b.getCenter(new THREE.Vector3());
   let head=null,body=null;model.traverse(o=>{if(!head&&/^([A-Z]+_)?HEAD$/i.test(o.name))head=o;if(!body&&/^([A-Z]+_)?(CHEST|BODY)$/i.test(o.name))body=o});

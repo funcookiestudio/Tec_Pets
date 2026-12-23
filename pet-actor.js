@@ -36,6 +36,7 @@ const MOVE={
  chameleon:{walk:['Walk',1.2],run:['Run',2.9]},
  penguin:{walk:['Walk',1.1],run:['Run',2.6]},
  seal:{walk:['Walk',1],run:['Run',2.4]},
+ pony:{walk:['Walk',1.7],run:['Run',4]},
  owl:{walk:['Walk',.9],run:['Run',3]},
  clownfish:{walk:['Walk',1.5],run:['Run',3.2]},
  betta:{walk:['Walk',1.3],run:['Run',3]}
@@ -48,6 +49,7 @@ const ACT={
  bee:{eat:['Eat'],play:['Fly'],bath:['Shake'],brush:['Antennae'],love:['Happy'],greet:['Happy'],ask:['Buzz','Antennae'],sit:['Antennae'],look:['Look_Around'],stretch:['Stretch'],sing:['Buzz'],hide:['Antennae']},
  chameleon:{eat:['Eat'],play:['Run','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Tail_Curl'],greet:['Happy'],ask:['Tail_Curl','Look_Around'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],hide:['Tail_Curl']},
  penguin:{eat:['Eat'],play:['Run','Flap','Happy'],bath:['Shake','Flap'],brush:['Stretch'],love:['Happy','Flap'],greet:['Wave'],ask:['Wave','Flap'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flap'],hide:['Idle']},
+ pony:{eat:['Eat'],play:['Run','Rear','Happy'],bath:['Shake'],brush:['Stretch','Nod'],love:['Happy','Nod'],greet:['Wave','Nod'],ask:['Nod','Wave'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Rear'],hide:['Idle']},
  owl:{eat:['Eat'],play:['Run','Fly','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Tilt'],greet:['Wave'],ask:['Tilt','Wave'],sit:['Idle'],look:['Look_Around','Tilt'],stretch:['Stretch'],jump:['Fly'],sing:['Tilt'],hide:['Idle']},
  clownfish:{eat:['Eat'],play:['Run','Wiggle','Happy'],bath:['Shake','Wiggle'],brush:['Stretch'],love:['Happy','Wiggle'],greet:['Wave'],ask:['Wave','Wiggle'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Wiggle'],hide:['Idle']},
  betta:{eat:['Eat'],play:['Run','Flare','Happy'],bath:['Shake','Flare'],brush:['Stretch'],love:['Happy','Flare'],greet:['Wave'],ask:['Wave','Flare'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flare'],hide:['Idle']},

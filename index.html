@@ -101,7 +101,13 @@ body:not(.teste) .t{display:none!important}
 }
 .acts2{flex-wrap:wrap!important}.acts2 .act{flex:1 1 28%}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1020}
-#picks{display:grid;grid-template-columns:repeat(4,1fr)}
+#picks{display:grid;grid-template-columns:repeat(5,1fr);max-height:36vh;overflow:auto}
+#shopKinds{display:flex;gap:4px}#shopKinds[hidden]{display:none}
+#shopKinds button{flex:1;min-width:0;padding:6px 2px;font-size:11px;min-height:36px;border:2px solid transparent;background:#12162e}
+#shopKinds button.on{border-color:#35f3ff;background:#232c55}
+#shopKinds small{display:block;color:#f5ad17;font-weight:700}
+#shopCard.pets{height:auto}#shopCard.pets p{max-height:4.6em;overflow:auto}
+#certName{background:#fff;color:#2a2140;width:100%}#certName[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -138,10 +144,10 @@ body:not(.teste) .t{display:none!important}
 <div style="position:fixed;right:max(8px,env(safe-area-inset-right));top:45%;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
 <button class="chip" id="install" hidden>⬇️ Instalar</button><button class="chip" style="background:#f5ad17;color:#1a1200" id="update" hidden>🔄 Atualizar</button></div>
 <div id="msg"></div><div id="flash"></div>
-<div id="cert" hidden><div><h1>📜 Certificado de adoção</h1><p id="certText"></p><ul><li>🍖 Vou alimentar</li><li>🫧 Vou manter limpo</li><li>🎾 Vou brincar</li><li>💙 Vou voltar</li></ul><p style="font-size:13px">Adoção é para sempre: não há devolução.</p><button class="go" id="sign">🐾 Assinar com a patinha</button><button class="chip" id="certNo">Ainda não</button></div></div>
+<div id="cert" hidden><div><h1>📜 Certificado de adoção</h1><p id="certText"></p><input id="certName" maxlength="14" aria-label="Nome do pet" hidden><ul><li>🍖 Vou alimentar</li><li>🫧 Vou manter limpo</li><li>🎾 Vou brincar</li><li>💙 Vou voltar</li></ul><p style="font-size:13px">Adoção é para sempre: não há devolução.</p><button class="go" id="sign">🐾 Assinar com a patinha</button><button class="chip" id="certNo">Ainda não</button></div></div>
 <div id="shop" hidden>
   <div id="shopLeft"><div style="display:flex;justify-content:space-between;align-items:center"><b>🛍️ Petshop</b><span class="chip">🪙 <span id="shopCoins"></span></span></div><div id="shopPets"></div><div id="shopTabs"></div><div id="shopGrid"></div></div>
-  <div id="shopRight"><div id="shopTop" style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="chip" id="shopClose">✕ Sair da loja</button><span class="chip" style="pointer-events:none">↔ Gire o pet</span></div><div id="shopCard"><b id="shopName"></b><p id="shopDesc"></p><button class="go" id="shopBuy"></button></div></div>
+  <div id="shopRight"><div id="shopTop" style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="chip" id="shopClose">✕ Sair da loja</button><span class="chip" style="pointer-events:none">↔ Gire o pet</span></div><div id="shopCard"><b id="shopName"></b><p id="shopDesc"></p><div id="shopKinds" hidden></div><button class="go" id="shopBuy"></button></div></div>
 </div>
 <div id="load">Carregando os pets...</div>
 <script src="config.js"></script>
@@ -158,10 +164,11 @@ import {sealClips} from './seal-anim.js';
 import {bettaClips} from './betta-anim.js';
 import {clownClips} from './clown-anim.js';
 import {owlClips} from './owl-anim.js';
+import {ponyClips} from './pony-anim.js';
 import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
-import {newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
+import {HOURS,newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
-import {LEVELS,levelOf,today,remember,addCare,cared,canAdopt} from './bond.js';
+import {LEVELS,levelOf,today,remember,addCare,cared,canAdopt,SLOT_LEVEL} from './bond.js';
 import {ITEMS,TABS,SICK,dress,headSize,decorate,decorMesh,thing} from './shop.js';
 import {CatActor,ClipActor} from './pet-actor.js';
 import {Life,TRAITS} from './pet-life.js';
@@ -175,7 +182,8 @@ const PETS={
  bee:{n:'Abelha',i:'🐝',d:'Robozinha zumbidora. Bate as quatro asas e voa pela casa.',pitch:880,tap:'Buzz',eat:'Eat',play:'Fly',bath:'Shake',rest:'Antennae',extra:['Look_Around','Antennae','Stretch','Buzz']},
  chameleon:{n:'Camaleão',i:'🦎',d:'Tranquilo e observador. Parado, ele se camufla com o chão.',pitch:420,tap:'Tail_Curl',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Tail_Curl','Shake']},
  penguin:{n:'Pinguim',i:'🐧',d:'Brincalhão e carinhoso. Anda gingando e bate as asinhas.',pitch:620,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Flap','Wave']},
- owl:{n:'Coruja',i:'🦉',d:'Sábia e curiosa. Vira a cabeça para tudo e dá voos baixos pela casa.',pitch:440,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Tilt',extra:['Look_Around','Tilt','Stretch','Fly']},
+ pony:{n:'Pônei',i:'🐴',d:'Leal e cheio de energia. Trota pela casa, galopa e empina de alegria.',pitch:400,tap:'Nod',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Rear','Nod','Wave']},
+ owl:{n:'Coruja',i:'🦉',d:'Curiosa e atenta. Vira a cabeça para tudo e dá voos baixos pela casa.',pitch:440,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Tilt',extra:['Look_Around','Tilt','Stretch','Fly']},
  clownfish:{n:'Palhaço',i:'🐟',d:'Peixe-palhaço animado. Rebola, dá cambalhotas e não para quieto.',pitch:580,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Wiggle','Wave']},
  betta:{n:'Betta',i:'🐠',d:'Vaidoso e elegante. Nada pela casa e abre a cauda em leque.',pitch:520,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Flare','Wave']},
  seal:{n:'Foca',i:'🦭',d:'Manhosa e comilona. Se arrasta pela casa e bate palminhas.',pitch:360,tap:'Wave',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Clap','Wave']}
@@ -288,8 +296,9 @@ function drawKinds(){
   $('start').textContent=first()?'Pegar o ovo':falta>0?`Faltam ${falta} 🪙`:`${KINDS[kind].btn} · ${price()?price()+' 🪙':'Grátis'}`;
   $('start').disabled=!first()&&falta>0;
 }
+const about=k=>`${TRAITS[k]?.jeito??'Novo por aqui'}. ${PETS[k].d}`;
 function setKind(k){kind=k;if(k==='rescue')story=STORIES[Math.random()*STORIES.length|0];drawKinds()}
-function pick(k){choice=k;$('desc').textContent=`${TRAITS[k].jeito}. ${PETS[k].d}`;document.querySelectorAll('.pick').forEach(b=>b.classList.toggle('on',b.dataset.k===k));showPet(k);gesture('greet');beep(PETS[k].pitch)}
+function pick(k){choice=k;$('desc').textContent=`${about(k)}`;document.querySelectorAll('.pick').forEach(b=>b.classList.toggle('on',b.dataset.k===k));showPet(k);gesture('greet');beep(PETS[k].pitch)}
 function goSelect(){
   const more=!first();$('selTitle').textContent=more?'Centro de Adoção':'Escolha seu primeiro pet';$('back').hidden=!more;
   if(more)setKind('rescue');else kind='egg';
@@ -297,17 +306,29 @@ function goSelect(){
 }
 $('back').onclick=()=>goRoom();$('home').onclick=()=>{if(!hatching)goRoom()};
 const EGGS='tecpets-eggs';
-const chosenName=()=>$('name').value.trim()||(!first()&&kind==='rescue'?story[0]:PETS[choice].n);
-$('start').onclick=()=>{$('certText').textContent=`Eu prometo cuidar de ${chosenName()} ${PETS[choice].i}`;$('cert').hidden=false};
+const chosenName=()=>(mode==='shop'?$('certName'):$('name')).value.trim()||(!first()&&kind==='rescue'?story[0]:PETS[choice].n);
+function openCert(){
+  const c=$('certName');c.hidden=mode!=='shop';c.value='';c.placeholder=`Nome (${chosenName()})`;
+  c.oninput=()=>{$('certText').textContent=`Eu prometo cuidar de ${chosenName()} ${PETS[choice].i}`};c.oninput();$('cert').hidden=false;
+}
+$('start').onclick=openCert;
+// por que não dá para adotar agora (null = pode)
+function adoptBlock(){
+  if(first())return null;
+  if(save.egg)return 'Já há um ovo na incubadora';
+  if(save.pets.length>=SLOT_LEVEL.length)return `Casa cheia (${SLOT_LEVEL.length} pets)`;
+  return canAdopt(save.pets)?null:`Vaga abre com vínculo ${LEVELS[SLOT_LEVEL[save.pets.length]].n}`;
+}
 $('certNo').onclick=()=>{$('cert').hidden=true};
 $('sign').onclick=()=>{
-  if(price()>(save?.coins??Infinity)&&!first())return;
+  if(price()>(save?.coins??Infinity)&&!first()||save&&adoptBlock())return;
   $('cert').hidden=true;
   let n=0;try{n=+localStorage.getItem(EGGS)||0}catch{}
-  const name=chosenName(),cost=price();
+  const name=chosenName(),cost=price(),egg=first()||kind==='egg';
+  if(mode==='shop'){opening++;dropPreview();cam.clearViewOffset()}
   save??={v:2,coins:50,bowl:null,at:Date.now(),sel:0,pets:[],egg:null};
   save.coins-=cost;beep(PETS[choice].pitch,3);
-  if(cost===0||kind==='egg'){save.egg={type:choice,name,sex:null,e:newEgg(choice,!n)};store();return goHatch()}
+  if(egg){save.egg={type:choice,name,sex:null,e:newEgg(choice,!n)};store();return goHatch()}
   const d=newPet(choice,name,Math.random()<.5?'f':'m',Date.now()-(kind==='rescue'?30:3)*864e5);
   remember(d,kind==='rescue'?`Adotado no Centro. ${story[1]}`:'Adotado ainda filhote');
   save.pets.push(d);if(save.pantry)give(`r_${d.type}_0`,10);save.sel=save.pets.length-1;store();
@@ -390,7 +411,7 @@ async function makeModel(type){
 }
 // abelha e camaleão têm animações feitas em código; o grupo externo guarda a escala, que o jogo redefine no objeto do pet
 function prep(k,g){
-  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68]}[k];if(!clips)return g;
+  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68],pony:[ponyClips,.6]}[k];if(!clips)return g;
   const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations};
 }
 const SPAWN=[[-6,6],[-3,7],[-8,4],[-3,4]],OFF=[0,1.5,-1.5,3];
@@ -415,17 +436,19 @@ async function goRoom(){
   });
 }
 function setToy(){const t=ITEMS[save.toy];ball.material=ball.userData.m??=ball.material;if(t){ball.userData.alt??=ball.userData.m.clone();const m=ball.userData.alt;m.color.set(t.cor);m.emissive.set(t.brilho?t.cor:0);m.emissiveIntensity=.7;ball.material=m}}
-let tab='racao',sel=null,preview=null,prop=null,opening=0,shopYaw=0,dragX=null;
+let tab='pets',sel=null,seen=null,preview=null,prop=null,opening=0,shopYaw=0,dragX=null;
 const owned=(id,it)=>it.lv!==undefined?P.lv>=it.lv:save.inv.includes(id);
 function itemsOf(t){return Object.entries(ITEMS).filter(([,it])=>it.c===t&&(!it.sp||it.sp===P.type))}
 function dropPreview(){if(preview){preview.dispose();scene.remove(preview.root);preview=null}if(prop){scene.remove(prop);prop=null}}
-async function openShop(t='racao'){
+async function openShop(t='pets'){
   if(!P)return;tab=t;sel=null;screen('shop');$('shop').hidden=false;stage.visible=true;house.group.visible=false;for(const r of residents)r.actor.root.visible=false;
   drawShop();await loadPreview();
 }
 async function loadPreview(){
-  const token=++opening,d=P;shopYaw=0;dropPreview();const g=await makeModel(d.type);if(token!==opening||mode!=='shop')return;
+  const show=tab==='pets'&&PETS[sel]?sel:null; // pet da vitrine, ou o pet do jogador
+  const token=++opening,d=show?{type:show}:P;shopYaw=0;seen=show;dropPreview();const g=await makeModel(d.type);if(token!==opening||mode!=='shop')return;
   preview=d.type==='cat'?new CatActor(g.scene,g.animations):new ClipActor(d.type,g.scene,g.animations);
+  if(show){preview.setScale(.8*(kind==='puppy'?.68:1));scene.add(preview.root);preview.perform('greet');return}
   dress(preview,d);preview.setScale(.8);scene.add(preview.root);tryOn();
 }
 function closeShop(){
@@ -435,7 +458,7 @@ function closeShop(){
 // o pet experimenta o item escolhido antes da compra
 function tryOn(){
   if(prop){scene.remove(prop);prop=null}
-  if(!preview)return;const it=ITEMS[sel];preview.root.visible=true;
+  if(!preview||seen)return;const it=ITEMS[sel];preview.root.visible=true;
   const wear={...P.wear};if(it&&(it.c==='hat'||it.c==='cloth'))wear[it.c]=sel;dress(preview,{...P,wear});
   if(!it||it.c==='hat'||it.c==='cloth')return;
   if(it.c==='deco'){prop=decorMesh(sel);const b=new THREE.Box3().setFromObject(prop),z=b.getSize(new THREE.Vector3()),m=b.getCenter(new THREE.Vector3()),k=3.4/Math.max(z.x,z.y,z.z);prop.scale.setScalar(k);prop.position.set(-m.x*k,.2-b.min.y*k,-m.z*k);preview.root.visible=false}
@@ -444,7 +467,19 @@ function tryOn(){
     else prop.position.set(0,0,2.6)}
   scene.add(prop);
 }
+// todo pet da lista PETS aparece aqui sozinho: basta cadastrá-lo lá em cima
+function petInfo(){
+  const p=PETS[sel],K=$('shopKinds'),b=$('shopBuy');K.textContent='';
+  for(const[k,v]of Object.entries(KINDS)){const o=document.createElement('button');o.className=k===kind?'on':'';o.innerHTML=`${v.t}<small>${v.price?v.price+' 🪙':'Grátis'}</small>`;o.onclick=()=>{const era=kind;setKind(k);petInfo();if((era==='puppy')!==(k==='puppy'))loadPreview()};K.append(o)}
+  K.hidden=false;b.hidden=false;$('shopName').textContent=`${p.i} ${p.n}`;
+  $('shopDesc').textContent=kind==='rescue'?`${story[0]}: ${story[1]}`:kind==='egg'?`${about(sel)} Choca em ${HOURS[sel]??48} h.`:about(sel);
+  const no=adoptBlock(),falta=KINDS[kind].price-Math.floor(save.coins);
+  b.disabled=!!no||falta>0;b.textContent=no?`🔒 ${no}`:falta>0?`Faltam ${falta} 🪙`:KINDS[kind].price?`Comprar · ${KINDS[kind].price} 🪙`:'Adotar grátis';
+}
 function info(){
+  $('shopKinds').hidden=true;$('shopCard').classList.toggle('pets',tab==='pets');
+  if(tab==='pets'){if(PETS[sel])return petInfo();
+    $('shopName').textContent='Conheça os pets';$('shopDesc').textContent=adoptBlock()?`🔒 ${adoptBlock()}. Você já pode conhecer todos.`:'Toque em um pet para ver de perto e adotar.';$('shopBuy').hidden=true;return}
   const b=$('shopBuy'),it=ITEMS[sel];
   if(!it){$('shopName').textContent=P.name;$('shopDesc').textContent=P.sick?`${SICK[P.sick]}: use o Kit de Reparo.`:'Toque em um item para experimentar.';b.hidden=true;return}
   b.hidden=false;b.disabled=false;$('shopName').textContent=`${it.i} ${it.n}`;
@@ -463,9 +498,14 @@ function info(){
 function drawShop(){
   $('shopCoins').textContent=Math.floor(save.coins);
   $('shopPets').textContent='';residents.forEach((r,i)=>{const b=document.createElement('button');b.textContent=`${PETS[r.d.type].i} ${r.d.name}`;if(r.d===P)b.style.background='#35406e';b.onclick=()=>{focus(i);sel=null;drawShop();loadPreview()};$('shopPets').append(b)});
-  $('shopTabs').textContent='';for(const[k,t]of TABS){const b=document.createElement('button');b.textContent=t;if(k===tab)b.style.background='#35406e';b.onclick=()=>{tab=k;sel=null;drawShop();tryOn()};$('shopTabs').append(b)}
-  $('shopGrid').textContent='';
-  for(const[id,it]of itemsOf(tab)){
+  $('shopTabs').textContent='';for(const[k,t]of [['pets','🐾 Pets'],...TABS]){const b=document.createElement('button');b.textContent=t;if(k===tab)b.style.background='#35406e';b.onclick=()=>{tab=k;sel=null;drawShop();seen?loadPreview():tryOn()};$('shopTabs').append(b)}
+  $('shopGrid').textContent='';$('shopPets').hidden=tab==='pets';$('shopPets').style.display=tab==='pets'?'none':'';
+  if(tab==='pets')for(const[k,p]of Object.entries(PETS)){
+    const n=save.pets.filter(d=>d.type===k).length,b=document.createElement('button');b.className=k===sel?'on':'';
+    b.innerHTML=`<span>${p.i}</span>${p.n}<small>${n?`✔ Em casa${n>1?' ×'+n:''}`:save.egg?.type===k?'🥚 Chocando':'Desde grátis'}</small>`;
+    b.onclick=()=>{sel=choice=k;if(kind==='rescue')story=STORIES[Math.random()*STORIES.length|0];drawShop();loadPreview();beep(p.pitch)};$('shopGrid').append(b);
+  }
+  else for(const[id,it]of itemsOf(tab)){
     const tag=it.c==='racao'||it.c==='petisco'?`${it.p} 🪙${save.pantry[id]?` · ×${save.pantry[id]}`:''}`:it.c==='vacina'?(P.vac[id]>Date.now()?'✔ Em dia':`${it.p} 🪙`):owned(id,it)?'✔ Seu':it.lv!==undefined?'🔒 Vínculo':`${it.p} 🪙`;
     const b=document.createElement('button');b.className=id===sel?'on':'';b.innerHTML=`<span>${it.i}</span>${it.n}<small>${tag}</small>`;b.onclick=()=>{sel=id;drawShop();tryOn()};$('shopGrid').append(b);
   }
@@ -473,6 +513,7 @@ function drawShop(){
 }
 let lastBuy={};
 $('shopBuy').onclick=()=>{
+  if(tab==='pets'){if(PETS[sel]&&!adoptBlock()&&save.coins>=KINDS[kind].price){choice=sel;openCert()}return}
   const it=ITEMS[sel];if(!it)return;
   if(lastBuy.id===sel&&Date.now()-lastBuy.t<700)return;lastBuy={id:sel,t:Date.now()};
   const pay=()=>{if(save.coins<it.p)return false;save.coins-=it.p;beep(880,3);return true};
@@ -486,12 +527,12 @@ $('shopBuy').onclick=()=>{
   }
   store();drawShop();tryOn();
 };
-$('shopBtn').onclick=()=>openShop();
+$('shopBtn').onclick=()=>{if(kind==='egg')setKind('rescue');openShop()};
 $('shopClose').onclick=closeShop;
 function drawPets(){
   $('petbar').textContent='';
   residents.forEach((r,i)=>{const b=document.createElement('button');b.className='chip'+(i===save.sel?' on':'');b.textContent=`${PETS[r.d.type].i} ${r.d.name} ${LEVELS[r.d.lv].i}`;b.onclick=()=>{follow=true;focus(i)};$('petbar').append(b)});
-  if(save.egg||canAdopt(save.pets)){const b=document.createElement('button');b.className='chip';b.textContent=save.egg?'🥚 Ver ovo':'🏠 Adotar (vaga livre)';b.onclick=()=>save.egg?goHatch():goSelect();$('petbar').append(b)}
+  if(save.egg||canAdopt(save.pets)){const b=document.createElement('button');b.className='chip';b.textContent=save.egg?'🥚 Ver ovo':'🏠 Adotar (vaga livre)';b.onclick=()=>save.egg?goHatch():openShop('pets');$('petbar').append(b)}
 }
 function drawAlbum(){
   if(!P)return;const d=P,next=LEVELS[d.lv+1],box=$('album');box.textContent='';
@@ -677,7 +718,7 @@ function frameCamera(){
   if(mode==='shop'){const w=innerWidth,h=innerHeight;let ox,oy,d;
     if(h>w){const a=$('shopTop').getBoundingClientRect().bottom,b=$('shopCard').getBoundingClientRect().top; // espaço livre entre os botões e o cartão
       d=Math.max(17,5.6*h/(.65*Math.max(90,b-a)),6*h/(.65*w));ox=0;oy=h/2-(a+b)/2}
-    else{const pw=$('shopLeft').offsetWidth;d=Math.max(17,5.6*h/(.65*(w-pw)));ox=-pw/2;oy=0}
+    else{const pw=$('shopLeft').offsetWidth,a=$('shopTop').getBoundingClientRect().bottom,b=$('shopCard').getBoundingClientRect().top;d=Math.max(17,5.6*h/(.65*(w-pw)),5.6*h/(.65*Math.max(90,b-a)));ox=-pw/2;oy=h/2-(a+b)/2}
     cam.setViewOffset(w,h,ox,oy,w,h);cam.position.set(0,2+d*.22,d);cam.lookAt(0,1.8,0);return}
   if(mode!=='room'){const d=cam.aspect<1?Math.max(17,9.4/cam.aspect):17;cam.position.set(0,2.4+d*.22,d);cam.lookAt(0,mode==='sel'?1.3:2.1,0);return}
   const d=dist();cam.position.set(camX,1+d*Math.sin(TILT),camZ+d*Math.cos(TILT));cam.lookAt(camX,1,camZ);
