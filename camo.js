@@ -18,6 +18,7 @@ export function updateCamo(actor,ground,dt){
   if((c.wait-=dt)<=0){c.wait=.3;c.color=c.idle>=2?surface(actor,ground):null}
   c.on=!moved&&!!c.color;const k=Math.min(1,dt*2.5);
   for(const p of c.list){
+    const f=p.m.userData.forca;if(f)f.value+=((c.on?0:1)-f.value)*k; // pintura arco-íris também se apaga
     if(c.on){want.copy(c.color);const t=TOM[p.k];if(t)want.lerp(t>0?white:black,Math.abs(t))}else want.copy(p.base);
     p.m.color.lerp(want,k);p.m.opacity+=((c.on?.75:1)-p.m.opacity)*k;const tr=p.m.opacity<.99;if(p.m.transparent!==tr){p.m.transparent=tr;p.m.needsUpdate=true}
   }
