@@ -33,7 +33,8 @@ const MOVE={
  hamster:{walk:['Walk',1.5],run:['Run',3.2]},
  cockatiel:{walk:['Walk',1.2],run:['Fly',4,1.6]},
  bee:{walk:['Walk',1.3],run:['Fly',3.8]},
- chameleon:{walk:['Walk',1.2],run:['Run',2.9]}
+ chameleon:{walk:['Walk',1.2],run:['Run',2.9]},
+ penguin:{walk:['Walk',1.1],run:['Run',2.6]}
 };
 const ACT={
  dog:{eat:['Happy'],play:['Run','Jump'],bath:['Tail_Wag'],brush:['Sit'],love:['Happy','Tail_Wag'],greet:['Happy'],ask:['Bark','Sit'],sit:['Sit'],look:['Idle'],jump:['Jump'],hide:['Sit']},
@@ -41,7 +42,8 @@ const ACT={
  hamster:{eat:['Eat'],play:['Roll','Jump'],bath:['Happy'],brush:['Cheek_Puff'],love:['Happy'],greet:['Happy'],ask:['Cheek_Puff'],sit:['Cheek_Puff'],look:['Idle'],jump:['Jump'],hide:['Cheek_Puff']},
  cockatiel:{eat:['Head_Tilt'],play:['Hop','Wing_Flap'],bath:['Wing_Flap'],brush:['Head_Tilt'],love:['Happy'],greet:['Chirp'],ask:['Chirp','Wing_Flap'],sit:['Head_Tilt'],look:['Head_Tilt'],sing:['Chirp','Happy'],hide:['Head_Tilt']},
  bee:{eat:['Eat'],play:['Fly'],bath:['Shake'],brush:['Antennae'],love:['Happy'],greet:['Happy'],ask:['Buzz','Antennae'],sit:['Antennae'],look:['Look_Around'],stretch:['Stretch'],sing:['Buzz'],hide:['Antennae']},
- chameleon:{eat:['Eat'],play:['Run','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Tail_Curl'],greet:['Happy'],ask:['Tail_Curl','Look_Around'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],hide:['Tail_Curl']}
+ chameleon:{eat:['Eat'],play:['Run','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Tail_Curl'],greet:['Happy'],ask:['Tail_Curl','Look_Around'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],hide:['Tail_Curl']},
+ penguin:{eat:['Eat'],play:['Run','Flap','Happy'],bath:['Shake','Flap'],brush:['Stretch'],love:['Happy','Flap'],greet:['Wave'],ask:['Wave','Flap'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flap'],hide:['Idle']}
 };
 export class ClipActor{
   constructor(kind,model,animations){

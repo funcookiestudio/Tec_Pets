@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 // Incubação por relógio (vale com o jogo fechado), temperatura, sexo e o ovo com visor.
-export const HOURS={hamster:24,rabbit:30,cockatiel:36,cat:48,dog:48,bee:72,chameleon:60};
+export const HOURS={hamster:24,rabbit:30,cockatiel:36,cat:48,dog:48,bee:72,chameleon:60,penguin:54};
 export const FIRST=5*60*1000;
 export function newEgg(type,first){return {start:Date.now(),dur:first?FIRST:HOURS[type]*36e5,temps:[[0,50]],seen:0}}
 export const progress=e=>Math.min(1,(Date.now()-e.start)/e.dur);

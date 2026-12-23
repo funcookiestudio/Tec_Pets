@@ -8,7 +8,8 @@ export const TRAITS={
  hamster:{jeito:'Guloso',obey:.75,love:.9,fun:1,food:1.5,quirk:['stash',3],idle:['sit','look','jump']},
  cockatiel:{jeito:'Tagarela',obey:.75,love:1.2,fun:1.1,quirk:['sing',4],idle:['sit','look','sing']},
  bee:{jeito:'Agitada',obey:.7,love:.9,fun:1.3,quirk:['explore',4],idle:['sit','look','sing','stretch']},
- chameleon:{jeito:'Observador',obey:.65,love:.8,fun:.9,quirk:['explore',3],idle:['sit','look','stretch']}
+ chameleon:{jeito:'Observador',obey:.65,love:.8,fun:.9,quirk:['explore',3],idle:['sit','look','stretch']},
+ penguin:{jeito:'Brincalhão',obey:.75,love:1.1,fun:1.2,quirk:['explore',3],idle:['sit','look','stretch']}
 };
 const ASK={food:'🍖',fun:'🎾',clean:'🫧',love:'💙'};
 export class Life{
@@ -67,7 +68,7 @@ export class Life{
     return explore;
   }
   special(spot){const g={dog:['fazendo festa só pra você','love'],cat:['amassando pãozinho pra você','knead'],rabbit:['pulando de alegria','jump'],
-      hamster:['dividindo a comida com você','eat'],cockatiel:['cantando a música de vocês','sing'],bee:['fazendo a dança da abelha','play'],chameleon:['enrolando a cauda pra você','hide']}[this.kind];
+      hamster:['dividindo a comida com você','eat'],cockatiel:['cantando a música de vocês','sing'],bee:['fazendo a dança da abelha','play'],chameleon:['enrolando a cauda pra você','hide'],penguin:['batendo as asinhas pra você','play']}[this.kind];
     return {label:g[0],spot,perform:g[1],sec:7,onBegin:()=>this.h.fx('heart')}}
   decide(){
     const s=this.s,t=this.t,list=[];
