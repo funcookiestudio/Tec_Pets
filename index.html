@@ -101,6 +101,7 @@ body:not(.teste) .t{display:none!important}
 }
 .acts2{flex-wrap:wrap!important}.acts2 .act{flex:1 1 28%}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1020}
+#picks{display:grid;grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
@@ -150,6 +151,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {beeClips} from './bee-anim.js';
+import {chamClips} from './cham-anim.js';
+import {updateCamo} from './camo.js';
 import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
 import {newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
@@ -164,7 +167,8 @@ const PETS={
  rabbit:{n:'Coelho',i:'🐰',d:'Curioso, mexe as orelhas e não para de pular.',pitch:620,tap:'Ear_Movement',eat:'Ear_Fold',play:'Hop',bath:'Happy',rest:'Sit'},
  hamster:{n:'Hamster',i:'🐹',d:'Pequeno e guloso. Guarda comida nas bochechas.',pitch:760,tap:'Cheek_Puff',eat:'Eat',play:'Roll',bath:'Happy',rest:'Cheek_Puff'},
  cockatiel:{n:'Calopsita',i:'🐦',d:'Tagarela e musical. Canta e bate as asas.',pitch:1100,tap:'Chirp',eat:'Head_Tilt',play:'Fly',bath:'Wing_Flap',rest:'Head_Tilt'},
- bee:{n:'Abelha',i:'🐝',d:'Robozinha zumbidora. Bate as quatro asas e voa pela casa.',pitch:880,tap:'Buzz',eat:'Eat',play:'Fly',bath:'Shake',rest:'Antennae',extra:['Look_Around','Antennae','Stretch','Buzz']}
+ bee:{n:'Abelha',i:'🐝',d:'Robozinha zumbidora. Bate as quatro asas e voa pela casa.',pitch:880,tap:'Buzz',eat:'Eat',play:'Fly',bath:'Shake',rest:'Antennae',extra:['Look_Around','Antennae','Stretch','Buzz']},
+ chameleon:{n:'Camaleão',i:'🦎',d:'Tranquilo e observador. Parado, ele se camufla com o chão.',pitch:420,tap:'Tail_Curl',eat:'Eat',play:'Run',bath:'Shake',rest:'Look_Around',extra:['Look_Around','Stretch','Tail_Curl','Shake']}
 };
 const KEY='robopets-v1',$=id=>document.getElementById(id);
 const NEEDS=[['food','🍖'],['energy','⚡'],['fun','🎾'],['clean','🫧'],['love','💙']];
@@ -224,11 +228,7 @@ const loader=new GLTFLoader(),M={};
 await Promise.all([...Object.keys(PETS),'egg','eggopen','eggbase'].map(async k=>{
   const g=await loader.loadAsync(k==='cat'?'cat_v5.glb':k+'.glb');
   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
-  if(k==='bee'){ // o grupo externo guarda a escala, que o jogo redefine no objeto do pet
-    const wrap=new THREE.Group(),animations=beeClips(g.scene);g.scene.scale.setScalar(.82);wrap.add(g.scene);
-    M[k]={scene:wrap,animations};return;
-  }
-  M[k]=g;
+  M[k]=prep(k,g);
 })).catch(e=>{$('load').textContent='Não consegui carregar os modelos. Recarregue a página.';throw e});
 $('load').remove();
 
@@ -376,8 +376,12 @@ function makeHooks(r){
 async function makeModel(type){
   const g=await loader.loadAsync(type==='cat'?'cat_v5.glb':type+'.glb');
   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
-  if(type!=='bee')return g;
-  const wrap=new THREE.Group(),animations=beeClips(g.scene);g.scene.scale.setScalar(.82);wrap.add(g.scene);return {scene:wrap,animations};
+  return prep(type,g);
+}
+// abelha e camaleão têm animações feitas em código; o grupo externo guarda a escala, que o jogo redefine no objeto do pet
+function prep(k,g){
+  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1]}[k];if(!clips)return g;
+  const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations};
 }
 const SPAWN=[[-6,6],[-3,7],[-8,4],[-3,4]],OFF=[0,1.5,-1.5,3];
 function focus(i){
@@ -686,7 +690,7 @@ function update(dt){
   if(mode==='hatch'){shake=Math.max(0,shake-dt*.6);eggW.rotation.z=Math.sin(t*38)*shake*.25;eggW.position.y=1.08+Math.abs(Math.sin(t*19))*shake*.3;
     if(inside&&!hatching){eggW.updateMatrixWorld(true);actor.root.position.copy(tuckPos).applyMatrix4(eggI.matrixWorld);actor.root.quaternion.copy(eggW.quaternion).multiply(tuckQ)}}
   if(mode==='room'&&life){
-    for(const r of residents){const lento=r.d.sick?.6:1;r.actor.update(dt*lento);r.life.update(dt*lento);r.actor.root.visible=!(r.d.sick==='av'&&Math.random()<.04);r.actor.lift(r.life.lift||0);const z=stageOf(r.d.born).size;headSize(r.actor,z<.6?1.3:z<.8?1.15:1)}
+    for(const r of residents){const lento=r.d.sick?.6:1;r.actor.update(dt*lento);if(r.d.type==='chameleon')updateCamo(r.actor,house.group.children,dt);r.life.update(dt*lento);r.actor.root.visible=!(r.d.sick==='av'&&Math.random()<.04);r.actor.lift(r.life.lift||0);const z=stageOf(r.d.born).size;headSize(r.actor,z<.6?1.3:z<.8?1.15:1)}
     separate(dt);
     if(ballT>0){ballT-=dt;const k=Math.min(1,(2.2-ballT)/1);ball.position.lerpVectors(ballFrom,ballTo,k);ball.position.y=.35+Math.abs(Math.sin(k*Math.PI*2))*2*(1-k);ball.rotation.x+=dt*6}
     const c=residents.find(r=>r.life.act?.carry&&r.life.act.phase==='go')?.actor;
@@ -702,7 +706,7 @@ function update(dt){
     if((acc+=dt)>=1){acc=0;for(const r of residents){health(r.d);decay(r.d,1,r.life.sleeping);if(r.d.sick==='fw'&&!r.life.sleeping)add(r.d,'energy',-.11);r.actor.setScale(BASE*stageOf(r.d.born).size)}save.at=Date.now();hud();store();
       $('who').textContent=`${PETS[P.type].i} ${P.name} ${P.sex==='f'?'♀':'♂'} · ${stageOf(P.born).name}`}
     if(viewRoom()+!!life.act?.sleeping!==shown)drawActs();
-    $('status').textContent=`${ROOMS[life.room].n} · ${life.status} · ${LEVELS[P.lv].i} ${LEVELS[P.lv].n}`+(P.sick?` · ${SICK[P.sick]}`:'')+(life.queue.length?` · depois: ${life.queue.map(q=>q.label).join(', ')}`:'');
+    $('status').textContent=`${ROOMS[life.room].n} · ${life.status}${actor.camo?.on?' · camuflado':''} · ${LEVELS[P.lv].i} ${LEVELS[P.lv].n}`+(P.sick?` · ${SICK[P.sick]}`:'')+(life.queue.length?` · depois: ${life.queue.map(q=>q.label).join(', ')}`:'');
   }else zoom=1;
 }
 // afasta pets que se encostam (não mexe em quem está na cama ou na banheira, nem quase chegando)
