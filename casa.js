@@ -1,3 +1,4 @@
+import {alturaRack,telaTV} from './moveis.js';
 import * as THREE from 'three';
 import {nearestFree} from './house.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -96,7 +97,8 @@ export function passoTV(house,residents,save,dt){
   const luzes=house.orig.tv.onde.getObjectByName?.('horror_tv__HR_Emissao');
   if(luzes){luzes.userData.com??=luzes.geometry;luzes.userData.sem??=semDentes(luzes.userData.com);luzes.geometry=on?luzes.userData.sem:luzes.userData.com}
   if(!on)return;
-  tela.m.position.set(TV.x,(1.38+(z?1.295:1.238))*E,TV.z+(z?.078:.075)*E);tela.m.scale.set(z?3.12/3.34:1,z?1.70/1.82:1,1); // cada tela tem seu tamanho
+  const T=telaTV||[0,z?1.295:1.238,z?.078:.075,z?3.12:3.34,z?1.70:1.82]; // cada tela tem seu tamanho
+  tela.m.position.set(TV.x+T[0]*E,alturaRack+(T[1]+.02)*E,TV.z+T[2]*E);tela.m.scale.set(T[3]/3.34,T[4]/1.82,1);
   tela.n+=dt;
   const im=ep(canal);if(!im.complete||!im.naturalWidth)return;
   if(tela.n>=DURA){if(vendo){canal=(canal+1)%4;tela.n=0}return} // ainda assistindo: próximo desenho; senão desliga

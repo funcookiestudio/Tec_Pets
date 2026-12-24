@@ -20,7 +20,9 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(w=>w[0]?w[0].focus():clients.openWindow('./')))});
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  // pacotes de móveis: baixados só quando usados e guardados depois
+  if(/\\/mv_(?!s\\.)[^/]*\\.glb$/.test(new URL(r.url).pathname)){e.respondWith(caches.open(CACHE).then(async c=>(await c.match(r,{ignoreSearch:true}))||fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x})));return}
   e.respondWith(caches.open(CACHE).then(async c=>(await c.match(r,{ignoreSearch:true}))||(r.mode==='navigate'&&await c.match('index.html'))||fetch(r)));
 });
-'''%(h.hexdigest()[:10],json.dumps(['./']+files)),encoding='utf-8')
+'''%(h.hexdigest()[:10],json.dumps(['./']+[f for f in files if not f.startswith('mv_') or f=='mv_s.glb'])),encoding='utf-8')
 print(len(files),'arquivos')

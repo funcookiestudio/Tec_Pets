@@ -709,7 +709,7 @@ function info(){
     else{const dias=Math.ceil(((P.vac[sel]||0)-Date.now())/864e5);text+=dias>0?` Carteirinha de ${P.name}: protegido por mais ${dias} dia(s).`:` ${P.name} está sem essa proteção.`;label=`Aplicar · ${it.p} 🪙`}
   }else if(it.c==='cor'){
     if((P.cor||'orig')===it.cor){label='É a cor atual';b.disabled=true;price=0}else if(P.rara===it.cor){price=0;label='Voltar à cor de nascença';text='A cor com que nasceu. É dele para sempre.'}else if(it.raro){price=0;if(PREVIA)label='🧪 Pintar grátis (teste)';else{label='🔒 Só nasce de ovo';b.disabled=true}}else label=it.p?`Pintar · ${it.p} 🪙`:'Voltar à cor original';
-  }else if(ehMovel(sel)&&owned(sel,it)){price=0;const on=valido(save,it.lugar)===sel;label=on?(it.lugar==='cadeira'||it.lugar==='caminha'?'Guardar':'Voltar ao original'):'Usar em casa';text=on?`✔ Está ${ondeFica(sel)==='sala'?'na sala':'no quarto'}. ${it.d}`:'📦 Guardado. '+it.d
+  }else if(ehMovel(sel)&&owned(sel,it)){price=0;const on=valido(save,it.lugar)===sel;label=on?(it.lugar==='cadeira'||it.lugar==='caminha'?'Guardar':'Voltar ao original'):'Usar em casa';text=on?`✔ Está ${{sala:'na sala',quarto:'no quarto',cozinha:'na cozinha',banho:'no banheiro'}[ondeFica(sel)]}. ${it.d}`:'📦 Guardado. '+it.d
   }else if(owned(sel,it)){
     price=0;const on=it.c==='toy'?save.toy===sel:P.wear?.[it.c]===sel;
     if(it.c==='cama'&&ehAquario(sel)){const K=$('shopKinds');K.hidden=false;botoesLugar(K,sel,()=>{drawShop()});text=save.aq[sel]?'Toque em outro lugar para mover.':'📦 Está guardado. Escolha um lugar, ou toque no móvel dentro da casa.';const vago=lugarVago(save.aq);label=save.aq[sel]?'Guardar':vago?'Colocar: '+LUGARES[vago].n:'Escolha um lugar acima';b.disabled=!save.aq[sel]&&!vago}
@@ -745,7 +745,7 @@ $('shopBuy').onclick=()=>{
   else if(it.c==='cor'){if((P.cor||'orig')!==it.cor&&(P.rara===it.cor||(it.raro?PREVIA:pay()))){P.cor=it.cor;remember(P,'Pintura nova: '+CORES[it.cor].n);say(`${P.name} ficou lindo!`)}}
   else if(it.c==='vacina'){if(pay()){P.vac[sel]=Math.max(Date.now(),P.vac[sel]||0)+it.dias*864e5;remember(P,'Vacina: '+it.n);say(P.name+' vacinado!')}}
   else{
-    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(ehMovel(sel)){(save.mov??={})[it.lugar]=sel;say(`${it.n} entregue ${ondeFica(sel)==='sala'?'na sala':'no quarto'}! 🚚`)}else if(ehAquario(sel)){const l=lugarVago(save.aq??={});if(l){save.aq[sel]=l;say(`${it.n} foi para: ${LUGARES[l].n}`)}else say(it.n+' guardado: os lugares estão cheios')}else if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
+    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(ehMovel(sel)){(save.mov??={})[it.lugar]=sel;say(`${it.n} entregue ${{sala:'na sala',quarto:'no quarto',cozinha:'na cozinha',banho:'no banheiro'}[ondeFica(sel)]}! 🚚`)}else if(ehAquario(sel)){const l=lugarVago(save.aq??={});if(l){save.aq[sel]=l;say(`${it.n} foi para: ${LUGARES[l].n}`)}else say(it.n+' guardado: os lugares estão cheios')}else if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
     else if(ehMovel(sel)){save.mov??={};if(valido(save,it.lugar)===sel)delete save.mov[it.lugar];else save.mov[it.lugar]=sel}
     else if(ehAquario(sel))poeAquario(sel,save.aq[sel]?null:lugarVago(save.aq));
     else if(it.c==='toy')save.toy=save.toy===sel?null:sel;

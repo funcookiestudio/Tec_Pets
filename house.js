@@ -122,9 +122,6 @@ export function buildHouse(scene){
   const lip=add(new THREE.TorusGeometry(2.1,.14,10,48),tubM,7.5,1.3,-6.3);lip.rotation.x=Math.PI/2;
   const water=add(new THREE.CircleGeometry(1.95,32),mat(0x5fd8ff,{transparent:true,opacity:.55}),7.5,.75,-6.3);water.rotation.x=-Math.PI/2;
   block(7.5,-6.3,4.2,4.2,.1);
-  solid(2.4,2,1.4,0xdde4f5,2.6,-9);cy(.65,.5,.3,0,2.6,2.15,-9,mat(0x9fe8ff));
-  cy(1.2,1.2,.1,0,2.6,4.3,-9.9,mat(0x9fe8ff,{metalness:.9,roughness:.15})).rotation.x=Math.PI/2;
-  solid(1.4,1,1.4,0xf2f6ff,10.8,-2);bx(1.4,1.6,.5,0xdde4f5,10.8,1.6,-1.3);
   for(let y=1.2;y<6.8;y+=1.2)bx(12,.05,.05,0x8fe0f0,6,y,-9.98);
   // ---- sala ----
   // móveis modelados no Blender (moveis.glb, 1 unidade = 1 stud): sofá, mesa de centro, rack com TV e luminária
@@ -133,10 +130,6 @@ export function buildHouse(scene){
   block(...sofaP,2.5*E,5.5*E);block(...mesaP,3*E,1.54*E);block(...rackP,5*E,1.5*E);block(...lampP,.7,.7);
   const rug=add(new THREE.CircleGeometry(2.8,40),mat(0x2f8f9e),-5.5,.04,5.5);rug.rotation.x=-Math.PI/2;
   // ---- cozinha ----
-  solid(2.6,6,1.8,0xdde4f5,10.4,1.3);bx(.12,1.6,.15,0x333a55,9.6,4,2.25);bx(2.62,.08,1.82,0x333a55,10.4,3.2,1.3);
-  solid(1.8,2.4,6,0x8a5a2b,11,6);bx(2,.25,6.2,0xdde4f5,10.95,2.5,6);cy(.55,.4,.8,0xf5ad17,11,3,4.5);cy(.3,.3,.9,0x35f3ff,11,3.05,7);
-  solid(3,1.8,1.4,0x8a5a2b,2.6,1);bx(3.2,.2,1.6,0xdde4f5,2.6,1.9,1);
-  cy(1.5,1.5,.2,0xb07a45,4,1.6,7.8);cy(.25,.6,1.5,0x6b4226,4,.75,7.8);block(4,7.8,2.6,2.6,.3);
   // pote, bola
   const bowl=new THREE.Group();bowl.position.set(7,0,6);H.add(bowl);
   add(new THREE.CylinderGeometry(.55,.42,.3,20),mat(0xf5ad17),0,.15,0,bowl);
@@ -157,6 +150,14 @@ export function buildHouse(scene){
   },undefined,e=>console.warn('móveis não carregaram',arq,e))};
   carrega('moveis.glb',[['Sofa_2Lugares',sala,sofaP,0,Math.PI/2],['Luminaria_Chao',sala,lampP],['Mesa_Centro',sala,mesaP],['Rack_TV',front,rackP],['Televisao',front,rackP,1.36*E]]);
   carrega('quarto.glb',[['Cama_Casal',sala,camaP],['Mesa_Cabeceira',sala,criadoP],['Guarda_Roupa',sala,roupaP],['Escrivaninha',sala,escP]]);
+  // cozinha e banheiro (mv_s.glb): [lugar, grupo, x, z, giro, largura, fundo ocupados]
+  const D=-Math.PI/2,EXTRA=[['geladeira',front,11.1,1.5,D,1.4,1.7],['fogao',front,11.1,3.6,D,1.5,1.7],['pia',sala,11.1,6.2,D,1.5,3.1],['armario',sala,11.22,6.2,D],['jantar',sala,4,7.5,0,3.4,2.8],
+    ['piab',sala,2.4,-9.3,0,2.4,1.4],['espelho',sala,2.4,-9.65,0],['vaso',sala,10.85,-2.2,D,1.7,1.3],['box',sala,10.5,-8.7,0,2.4,2.4],['chuveiro',sala,4.9,-9.3,0,1.1,1.4]];
+  for(const [k,onde,x,z,giro,w,d] of EXTRA){orig[k]={onde,p:[x,z],giro,o:null};if(w)block(x,z,w,d,.45)}
+  new GLTFLoader().load('mv_s.glb',({scene:g})=>{acabamento(g);
+    for(const [k,onde,x,z,giro] of EXTRA){const n=g.getObjectByName(k);if(!n)continue;const o=new THREE.Group();o.add(n);o.position.set(x,0,z);o.rotation.y=giro;o.scale.setScalar(E);onde.add(o);orig[k].o=o}
+    pronto?.();
+  },undefined,e=>console.warn('cozinha e banheiro não carregaram',e));
   return {group:H,ball,kib,kibM,mid,orig,sala,aoCarregar:f=>{pronto=f},
     // z do foco da câmera
     update(z,dt){const back=z<-.5,k=Math.min(1,dt*5);mid.scale.y+=((back?.12:1)-mid.scale.y)*k;front.scale.y+=((back?.25:1)-front.scale.y)*k}};
