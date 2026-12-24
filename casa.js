@@ -47,7 +47,7 @@ export function usar(id,v){
       if(o.junto){const c=v.h.others().find(q=>q.life.act?.casa===id&&q.life.act.phase==='do');if(c)v.h.laco(c,id==='sofa'?'descansa':'junto')}}}
 }
 // vontade própria: entra na decisão com o peso das necessidades, dos traços e do humor
-export const vontades=v=>Object.entries(CASA).filter(([id,o])=>o.pode(v.kind)&&!falta(v.s,'casa_'+id)).map(([id,o])=>['casa_'+id,o.w*o.quer(v.s),o.cd,()=>usar(id,v),o.tipo]);
+export const vontades=v=>Object.entries(CASA).filter(([id,o])=>o.pode(v.kind)&&!falta(v.s,'casa_'+id)).map(([id,o])=>['casa_'+id,o.w*o.quer(v.s)*(v.s.pref===id?1.7:1),o.cd,()=>usar(id,v),o.tipo]);
 // qual objeto foi tocado
 export function tocado(ray,enfeites,alvo){
   let id=null,d=1e9;const b=new THREE.Box3(),p=new THREE.Vector3();

@@ -79,7 +79,7 @@ export class Life{
     else if(this.mini&&tem.caminha&&!cheios.has('caminha'))spot=SPOTS.caminha;
     return {label,spot,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
   bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),
-    onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.say('Limpinho!')}}}
+    onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.conta('banho');this.h.say('Limpinho!')}}}
   beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:3.8,z:-4.5,yaw:0},love:this.here()}[need];
     return {label:'pedindo atenção',spot,perform:'ask',sec:22,ask:ASK[need],need}}
   sulk(){return {label:'emburrado',spot:SPOTS.canto,perform:'sulk',sec:12,ask:'😒'}}
@@ -213,6 +213,10 @@ export class Life{
     // ----- vida própria: hábitos da espécie, objetos da casa, cochilos e os outros pets -----
     for(const x of HABITOS[this.kind]||[])add('h_'+x.id,x.w,x.cd,()=>fazHabito(this,x),x.tipo);
     add('objeto',1.6,25,()=>{const c=curiosidade(this);return {...c,perform:'look',sec:rnd(4,7)}});
+    // eventos espontâneos: achar um presente e ensaiar um truque sozinho
+    if(this.h.evento('presente'))add('ev_presente',1.6,300,()=>({label:'farejando alguma coisa',spot:lugar('canto',this),perform:'look',sec:2.5,onEnd:()=>{if(this.queue.length)return;const q=this.h.player();
+      this.start({label:'achou um presente para você!',spot:{...nearestFree(q.x+rnd(-1.5,1.5),q.z-.5),yaw:0},perform:'greet',sec:4,ask:'🎁',onBegin:()=>this.h.presente(this.a.x,this.a.z+1)})}}),['carinho']);
+    if(this.h.evento('ensaia'))add('ev_ensaia',1.4,300,()=>({label:'ensaiando um truque sozinho',spot:this.here(rnd(-2,2)),perform:'gira',whole:this.kind==='cat',sec:this.kind==='cat'?14:3,onEnd:()=>this.h.ensaiou()}),['energia','objeto']);
     for(const [id,w,cd,faz,tipo] of vontades(this))add(id,w,cd,faz,tipo);
     add('cochilo',s.energy<75?1.3:.3,90,()=>({label:'cochilando no tapete',spot:lugar('tapete',this),perform:'sleep',sec:rnd(12,20),quieto:true}));
     const sei=aprendidos(s);if(sei.length)add('truque',.8,120,()=>{const q=pick(sei);return {label:'mostrando que sabe '+q.n.toLowerCase(),spot:lugar('tutor',this),perform:q.faz,sec:q.sec,whole:q.whole}});
@@ -238,7 +242,7 @@ export class Life{
     }
     if(s.lv>=3){
       add('snuggle',s.energy<80?2.5:.8,60,()=>({label:'cochilando pertinho de você',spot:near(),perform:'sleep',sec:14}));
-      add('gift',1.5,120,()=>({label:'trazendo um presente',spot:near(),carry:true,perform:'ask',sec:10,ask:'🎁',need:'love'}));
+      add('gift',1.5,120,()=>({label:'trazendo a bola de presente',spot:near(),carry:true,perform:'ask',sec:10,ask:'🎁',need:'love'}));
     }
     if(s.lv>=4)add('special',2,90,()=>this.special(near()));
     add('rest',2.5,8,()=>{const p=pick(t.idle);return {label:t.nomes?.[p]||'descansando',spot:this.here(rnd(-2,2)),perform:p,...(this.kind==='cat'?{whole:true,sec:30}:{sec:rnd(5,10)})}});
