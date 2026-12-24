@@ -30,6 +30,7 @@ export class CatActor{
   // dados do lugar ou do outro pet chegam em medidas do mundo
   // once: sequência com começo, meio e fim, que não se repete
   perform(act,g,once){const k=this.k;this.what=act;this.once=once;
+    if(act==='gira'){this.once=true;const p=this.o.position,h=this.cat.heading;return this.cat.do('girar',[this.cat.stand(),...[1,2,3,4,5,6,7,8].map(i=>({t:'face',x:p.x+Math.sin(h+i*Math.PI/2)*9,z:p.z+Math.cos(h+i*Math.PI/2)*9}))],PRIO.player)}
     this.g=g&&(g.who?{pos:()=>({x:g.who.x/k,z:g.who.z/k}),gap:g.gap/k}:{x:g.x/k,z:g.z/k,y:(g.h||0)/k,out:{x:g.out.x/k,z:g.out.z/k}});
     this.cat.run(CATSEQ[act]||'observar',PRIO.player,this.g)}
   hurry(){this.cat.hurry()}
@@ -73,11 +74,13 @@ const ACT={
  betta:{eat:['Eat'],play:['Run','Flare','Happy'],bath:['Shake','Flare'],brush:['Stretch'],love:['Happy','Flare'],greet:['Wave'],ask:['Wave','Flare'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flare'],hide:['Idle']},
  seal:{eat:['Eat'],play:['Run','Clap','Happy'],bath:['Shake','Clap'],brush:['Stretch'],love:['Happy','Clap'],greet:['Wave'],ask:['Wave','Clap'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Clap'],hide:['Idle']}
 };
+// ação '=Clipe' toca direto um clipe que o modelo já tem
+const clipes=(kind,act)=>act[0]==='='?[act.slice(1)]:ACT[kind][act];
 export class ClipActor{
   constructor(kind,model,animations){
     this.kind=kind;this.o=model;this.root=new THREE.Group();this.root.add(model);this.k=1;this.path=[];this.mixer=new THREE.AnimationMixer(model);this.clips={};
     for(const c of animations)this.clips[c.name.slice(c.name.indexOf('_')+1)]=this.mixer.clipAction(c);
-    this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.alt=0;this.liftTo=0;
+    this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.giro=0;this.alt=0;this.liftTo=0;
     this.play('Idle');
   }
   setScale(k){const x=this.x,z=this.z;this.k=k;this.root.scale.setScalar(k);this.place(x,z)}
@@ -96,18 +99,20 @@ export class ClipActor{
   // troca de animação só no fim de um ciclo completo
   cycle(){const d=this.cur.getClip().duration;return Math.max(1,Math.round(2.6/d))*d}
   go(x,z){
-    this.path=findPath(this,{x,z});let far=0,p=this;for(const q of this.path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
+    this.giro=0;this.path=findPath(this,{x,z});let far=0,p=this;for(const q of this.path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
+    if(far<.15){this.path=[];this.target=this.turn=this.what=null;this.liftTo=0;return this.play('Idle')} // já está lá
     const m=MOVE[this.kind],[clip,speed,lift=0]=far>4?m.run:m.walk;
     this.target=this.path.shift();this.speed=speed*1.35;this.liftTo=lift;this.what=null;this.turn=null;this.play(clip);this.cur.timeScale=1.35;
   }
   get arrived(){return !this.target&&this.turn===null}
-  face(yaw){this.target=null;this.turn=yaw;this.what=null;this.play('Idle')}
+  face(yaw){this.giro=0;this.target=null;this.turn=yaw;this.what=null;this.play('Idle')}
   perform(act){
-    this.target=this.turn=null;this.liftTo=0;this.what=act;
-    if(act==='sleep')return this.play('Sleep');
-    this.play(rand(ACT[this.kind][act]||['Idle']));this.left=this.cycle();
+    this.target=this.turn=null;this.giro=0;this.liftTo=0;this.what=act;
+    if(act==='gira'){this.giro=Math.PI*4;return this.play(MOVE[this.kind].walk[0])} // duas voltas no lugar
+    if(act==='sleep'||act==='=Sleep'){this.what='sleep';return this.play('Sleep')}
+    this.play(rand(clipes(this.kind,act)||['Idle']));this.left=this.cycle();
   }
-  idle(){this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle')}
+  idle(){this.giro=0;this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle')}
   update(dt){
     const p=this.o.position,r=this.o.rotation;
     if(this.target){
@@ -115,10 +120,12 @@ export class ClipActor{
       r.y+=wrap(Math.atan2(dx,dz)-r.y)*Math.min(1,dt*8);
       if(d<=Math.max(step,.08)){p.x=tx;p.z=tz;this.target=this.path.shift()||null;if(!this.target){this.liftTo=0;this.play('Idle')}}
       else{p.x+=dx/d*step;p.z+=dz/d*step}
+    }else if(this.giro>0){
+      const d=Math.min(this.giro,dt*5.4);r.y=wrap(r.y+d);if((this.giro-=d)<=0){this.what=null;this.play('Idle')}
     }else if(this.turn!==null){
       const d=wrap(this.turn-r.y);r.y+=d*Math.min(1,dt*6);if(Math.abs(d)<.08)this.turn=null;
     }else if(this.what&&this.what!=='sleep'&&(this.left-=dt)<=0){
-      const list=ACT[this.kind][this.what];
+      const list=clipes(this.kind,this.what);
       if(list){this.play(rand(list));this.left=this.cycle()}else{this.what=null;this.play('Idle')}
     }
     this.alt+=(this.liftTo-this.alt)*Math.min(1,dt*4);p.y=this.alt;
