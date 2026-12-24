@@ -27,9 +27,10 @@ const cx=x=>Math.max(0,Math.min(W-1,Math.floor((x+12)/C))),cz=z=>Math.max(0,Math
 const px=i=>-12+(i+.5)*C,pz=j=>-10+(j+.5)*C;
 function block(x,z,w,d,pad=.55){for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(Math.abs(px(i)-x)<w/2+pad&&Math.abs(pz(j)-z)<d/2+pad)blocked[j*W+i]=1}
 // enfeites sólidos entram e saem do mapa de caminhos conforme o que o jogador tem
-let base=null,decoList=[],gatoList=[],camaList=[];
-const remap=()=>{base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of[...decoList,...gatoList,...camaList])block(x,z,w,d,.4)};
+let base=null,decoList=[],gatoList=[],camaList=[],movelList=[];
+const remap=()=>{base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of[...decoList,...gatoList,...camaList,...movelList])block(x,z,w,d,.4)};
 export const camaBlocks=tem=>{camaList=tem?[[-4.4,-9,1.85,1.48]]:[];remap()};
+export const movelBlocks=list=>{movelList=list;remap()};
 export function decoBlocks(list){decoList=list;remap()}
 // lugares do gato: x,z = onde ele fica; h = altura; dx,dz = lado por onde chega
 export const GATO={
@@ -147,12 +148,16 @@ export function buildHouse(scene){
   for(const o of [...H.children])if(o.isMesh&&o!==ball&&o.geometry.type!=='PlaneGeometry'&&o.position.z>-.5&&o.position.z<3.6&&Math.abs(o.position.x)<12)front.add(o);
   // o sofá e a luminária ficam no grupo fixo; mesa e rack abaixam junto com a divisa quando a câmera olha os fundos
   const sala=new THREE.Group();H.add(sala);
-  const carrega=(arq,lista)=>new GLTFLoader().load(arq,({scene:g})=>{acabamento(g);
-    for(const [n,onde,[x,z],y=0,giro=0] of lista){const o=g.getObjectByName(n+'_Raiz');o.position.set(x,y,z);o.rotation.set(0,giro,0);o.scale.setScalar(E);onde.add(o)}
-  },undefined,e=>console.warn('móveis não carregaram',arq,e));
+  // originais por lugar, para a loja de móveis poder trocar cada um
+  const orig={},LUGAR={Sofa_2Lugares:'sofa',Luminaria_Chao:'lamp',Mesa_Centro:'mesa',Rack_TV:'rack',Televisao:'tv',Cama_Casal:'cama',Mesa_Cabeceira:'criado',Guarda_Roupa:'roupa',Escrivaninha:'esc'};
+  let pronto=null;
+  const carrega=(arq,lista)=>{for(const [n,onde,p,,giro=0] of lista)orig[LUGAR[n]]={onde,p,giro,o:null};new GLTFLoader().load(arq,({scene:g})=>{acabamento(g);
+    for(const [n,onde,[x,z],y=0,giro=0] of lista){const o=g.getObjectByName(n+'_Raiz');o.position.set(x,y,z);o.rotation.set(0,giro,0);o.scale.setScalar(E);onde.add(o);orig[LUGAR[n]].o=o}
+    pronto?.();
+  },undefined,e=>console.warn('móveis não carregaram',arq,e))};
   carrega('moveis.glb',[['Sofa_2Lugares',sala,sofaP,0,Math.PI/2],['Luminaria_Chao',sala,lampP],['Mesa_Centro',sala,mesaP],['Rack_TV',front,rackP],['Televisao',front,rackP,1.36*E]]);
   carrega('quarto.glb',[['Cama_Casal',sala,camaP],['Mesa_Cabeceira',sala,criadoP],['Guarda_Roupa',sala,roupaP],['Escrivaninha',sala,escP]]);
-  return {group:H,ball,kib,kibM,mid,
+  return {group:H,ball,kib,kibM,mid,orig,sala,aoCarregar:f=>{pronto=f},
     // z do foco da câmera
     update(z,dt){const back=z<-.5,k=Math.min(1,dt*5);mid.scale.y+=((back?.12:1)-mid.scale.y)*k;front.scale.y+=((back?.25:1)-front.scale.y)*k}};
 }

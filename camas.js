@@ -47,10 +47,10 @@ function pinos(group,inv,aq){
 }
 export const lugarVago=aq=>Object.keys(LUGARES).find(k=>!Object.values(aq).includes(k))||null;
 // põe na casa o que o jogador tem
-export function arrumaCamas(group,inv,aq,enfeite){
+export function arrumaCamas(group,inv,aq,enfeite,outraCaminha){
   pinos(group,inv,aq);
   let G=group.getObjectByName('camas');if(G)G.removeFromParent();G=new THREE.Group();G.name='camas';group.add(G);
   const poe=(id,x,y,z)=>camaMesh(id).then(m=>{m.name='cama_'+id;m.position.set(x,y,z);G.add(m)}).catch(e=>console.warn('não carregou',id,e));
-  if(inv.includes('caminha'))poe('caminha',-4.4,0,-9);
+  if(inv.includes('caminha')&&!outraCaminha)poe('caminha',-4.4,0,-9);
   for(const [id,l] of Object.entries(aq))if(LUGARES[l]&&inv.includes(id)){const q=LUGARES[l];if(ehAquario(id))poe(id,q.x,q.h,q.z);else{const m=enfeite(id);m.name='cama_'+id;m.position.set(q.x,q.h,q.z);G.add(m)}}
 }

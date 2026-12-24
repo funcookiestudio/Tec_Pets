@@ -28,7 +28,7 @@ export const TRAITS={
 // a que tipo pertence cada vontade de lazer; o que não está aqui é necessidade e não passa por traço nem humor
 const TIPO={play:['energia'],walk:['explora'],shy:['distancia'],arranhar:['travessura'],torre:['explora'],mesa:['travessura'],sofa:['calma'],caixa:['travessura'],louco:['energia'],
   rocar:['carinho'],pertinho:['carinho'],patinha:['carinho'],barriga:['carinho'],snuggle:['carinho','calma'],gift:['carinho'],special:['carinho'],amizade:['social'],pega:['social','energia'],implicar:['travessura'],timido:['distancia'],
-  rest:['calma'],objeto:['objeto'],cochilo:['calma'],convite:['carinho'],cumprimenta:['social'],espia:['social'],chuta:['energia','travessura'],guarda_bola:['arruma'],confere:['arruma'],sozinho:['distancia'],truque:['carinho']};
+  rest:['calma'],objeto:['objeto'],cochilo:['calma'],convite:['carinho'],cumprimenta:['social'],espia:['social'],chuta:['energia','travessura'],guarda_bola:['arruma'],confere:['arruma'],sozinho:['distancia'],brinca:['social','energia'],descansa:['social','calma'],compartilha:['social'],disputa:['travessura'],consola:['carinho'],junto:['social'],truque:['carinho']};
 const QUIRK={fetch:['energia'],groom:['arruma'],explore:['explora'],stash:['travessura'],sing:['carinho']};
 const ASK={food:'🍖',fun:'🎾',clean:'🫧',love:'💙'};
 export class Life{
@@ -109,12 +109,12 @@ export class Life{
     const o=pick(outros),d=Math.hypot(this.a.x-o.actor.x,this.a.z-o.actor.z)||1,p=nearestFree(o.actor.x+(this.a.x-o.actor.x)/d*2.5,o.actor.z+(this.a.z-o.actor.z)/d*2.5),
       gap=.95+(this.a.k+o.actor.k)*.92,[label,perform,host]={amizade:['cheirando '+o.nome,'friend','greet'],pega:['brincando de pega com '+o.nome,'tag','play'],implicar:['implicando com '+o.nome,'tease','look'],timido:['com medinho de '+o.nome,'shy','look']}[id];
     return me(label,perform,{spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},data:{who:o.actor,gap},
-      onStart:()=>o.life.recebe(this,'look',14),onBegin:()=>o.life.recebe(this,host,10),onEnd:joy(id==='implicar'||id==='timido'?1:6)});
+      onStart:()=>o.life.recebe(this,'look',14),onBegin:()=>o.life.recebe(this,host,10),onEnd:()=>{joy(id==='implicar'||id==='timido'?1:6)();if(this.perto(o))this.h.laco(o,id)}});
   }
   // o outro pet para o que faz por conta própria e olha para quem chegou
-  get livre(){const c=this.act;return !this.exit&&!this.queue.length&&!(c&&(c.player||c.hopped||c.sleeping||c.whole||c.hop||c.quieto||c.carry||c.perform==='eat'))}
-  recebe(quem,perform,sec){if(!this.livre)return;const a=this.a;
-    this.start({label:'com '+quem.h.who(),spot:{x:a.x,z:a.z,yaw:Math.atan2(quem.a.x-a.x,quem.a.z-a.z)},perform,sec})}
+  get livre(){const c=this.act;return !this.emJogo&&!this.exit&&!this.queue.length&&!(c&&(c.player||c.hopped||c.sleeping||c.whole||c.hop||c.quieto||c.carry||c.perform==='eat'))}
+  recebe(quem,perform,sec,mais){if(!this.livre)return;const a=this.a;
+    this.start({com:quem,label:'com '+quem.h.who(),...mais,spot:{x:a.x,z:a.z,yaw:Math.atan2(quem.a.x-a.x,quem.a.z-a.z)},perform,sec})}
   // carinho demais cansa: o gato reclama, os outros se afastam; com vínculo alto aguentam mais
   carinho(){const gato=this.kind==='cat',d=this.s,lim=(gato?6:d.tr?.includes('timido')?7:d.tr?.includes('carinhoso')?20:13)+d.bond*.06;
     this.pats=(this.pats||[]).filter(t=>this.time-t<9);this.pats.push(this.time);
@@ -133,11 +133,45 @@ export class Life{
     this.cool.tutor=this.time+50;const a=this.a,foge=this.s.tr?.includes('timido')&&!this.s.lv;
     this.start(foge?this.afasta():{label:'viu você chegar',spot:{x:a.x,z:a.z,yaw:0},perform:'greet',sec:3})}
   // outro pet acordado por perto
-  vizinho(max){const L=this.h.others().filter(o=>!o.life.sleeping&&!o.life.act?.hopped&&!o.life.exit&&Math.hypot(o.actor.x-this.a.x,o.actor.z-this.a.z)<max);return L.length?pick(L):null}
+  vizinho(max){const L=this.h.others().filter(o=>!o.life.sleeping&&!o.life.act?.hopped&&!o.life.exit&&Math.hypot(o.actor.x-this.a.x,o.actor.z-this.a.z)<max);
+    if(!L.length)return null; // prefere a companhia de quem já é mais próximo
+    let r=Math.random()*L.reduce((n,o)=>n+1+this.h.nivel(o),0);return L.find(o=>(r-=1+this.h.nivel(o))<=0)||L[0]}
+  perto(o){return Math.hypot(o.actor.x-this.a.x,o.actor.z-this.a.z)<2.6+(this.a.k+o.actor.k)*1.4}
+  // o outro continua nesta mesma atividade, já no lugar?
+  juntos(o){const c=o.life.act;return c?.com===this&&c.phase==='do'&&this.perto(o)}
   social(id){const o=this.vizinho(id==='espia'?9:16);if(!o)return null;const a=this.a,dx=a.x-o.actor.x,dz=a.z-o.actor.z,d=Math.hypot(dx,dz)||1;
     if(id==='espia')return {label:'de olho em '+o.nome,spot:{x:a.x,z:a.z,yaw:Math.atan2(-dx,-dz)},perform:'look',sec:rnd(4,7)};
     if(!o.life.livre)return null;const g=1.2+(a.k+o.actor.k)*1.05,p=nearestFree(o.actor.x+dx/d*g,o.actor.z+dz/d*g);
-    return {label:'cumprimentando '+o.nome,spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},perform:'greet',sec:4,onStart:()=>o.life.recebe(this,'look',12),onBegin:()=>o.life.recebe(this,'greet',4)}}
+    return {label:'cumprimentando '+o.nome,spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},perform:'greet',sec:4,onStart:()=>o.life.recebe(this,'look',12),onBegin:()=>o.life.recebe(this,'greet',4.5),onEnd:()=>{if(this.juntos(o))this.h.laco(o,'cumprimenta')}}}
+  // ----- atividades a dois: só contam para a amizade se os dois chegarem ao fim juntos -----
+  dupla(id,o){
+    if(!o||!o.life.livre||o.life===this)return null;const a=this.a,b=o.actor,eu=this.h.who(),dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||1,vao=1.15+(a.k+b.k)*1.05;
+    const lado=nearestFree(b.x+dx/d*vao,b.z+dz/d*vao),frente={...lado,yaw:Math.atan2(b.x-lado.x,b.z-lado.z)},fim=(f,l)=>()=>{const s=this.s,q=o.life.s;for(const p of [s,q]){p.fun=clamp(p.fun+f);p.love=clamp(p.love+l)}};
+    if(id==='brinca')return {com:o.life,label:'brincando com '+o.nome,spot:frente,perform:'play',sec:6,onStart:()=>o.life.recebe(this,'look',15),onBegin:()=>o.life.recebe(this,'play',6.6,{label:'brincando com '+eu}),onEnd:()=>{if(this.juntos(o)){fim(4,1)();this.h.laco(o,id)}}};
+    if(id==='junto')return {label:'fazendo companhia para '+o.nome,spot:frente,perform:'look',sec:6,onEnd:()=>{if(this.perto(o))this.h.laco(o,id)}};
+    if(id==='descansa'){ // os dois vão para o tapete e ficam lado a lado
+      const t=lugar('tapete',this),p={...nearestFree(t.x-vao/2,t.z),yaw:.25},q={...nearestFree(p.x+vao,p.z),yaw:-.25};if(Math.hypot(p.x-q.x,p.z-q.z)<vao*.7)return null;
+      const como=this.h.nivel(o)>=2?'sleep':'sit',espera=()=>{const c=o.life.act;return c?.com===this&&c.phase!=='do'};let extra=0;
+      return {com:o.life,label:'descansando com '+o.nome,spot:p,perform:como,sec:13,quieto:true,onStart:()=>o.life.start({com:this,label:'descansando com '+eu,spot:q,perform:como,sec:40,quieto:true}),
+        // espera o amigo chegar antes de contar o tempo
+        onTick:dt=>{if(espera()&&extra<15){extra+=dt;this.act.left+=dt}},
+        onEnd:()=>{if(this.juntos(o)){fim(0,3)();this.h.laco(o,id)}if(o.life.act?.com===this)o.life.act.left=Math.min(o.life.act.left,rnd(1,4))}};
+    }
+    if(!this.h.bolaLivre())return null;const w=this.h.ball.position;
+    if(id==='compartilha')return {com:o.life,label:'pegando a bola para '+o.nome,spot:lugar('bola',this),perform:'look',sec:.8,onEnd:()=>{
+      if(this.queue.length||!o.life.livre||!this.h.bolaLivre())return;const n=nearestFree(b.x+dx/d*vao,b.z+dz/d*vao);
+      this.start({com:o.life,label:'levando a bola para '+o.nome,carry:true,spot:{...n,yaw:Math.atan2(b.x-n.x,b.z-n.z)},perform:'greet',sec:5,ask:'🎁',onStart:()=>o.life.recebe(this,'look',25),
+        onBegin:()=>o.life.recebe(this,'play',5.6,{label:'brincando com a bola de '+eu}),onEnd:()=>{if(this.juntos(o)){fim(4,3)();this.h.laco(o,id)}}})}};
+    if(id==='disputa'){const l={...nearestFree(w.x-vao/2,w.z+.4),yaw:Math.PI/2},r={...nearestFree(w.x+vao/2,w.z+.4),yaw:-Math.PI/2};if(Math.hypot(l.x-r.x,l.z-r.z)<vao*.7)return null;const [m,s]=a.x<b.x?[l,r]:[r,l];
+      return {com:o.life,label:'disputando a bola com '+o.nome,spot:m,perform:'play',sec:5,ask:'😤',onStart:()=>o.life.start({com:this,label:'disputando a bola com '+eu,spot:s,perform:'play',sec:14}),onEnd:()=>{
+        if(!this.juntos(o))return;this.h.laco(o,id);const g=Math.random()<.5?[this,o.life]:[o.life,this],z=q=>({x:q.a.x,z:q.a.z,yaw:0});
+        for(const q of [this,o.life])if(q.queue.length)return; // sem mágoa: um comemora, o outro só observa
+        g[0].start({label:'ficou com a bola!',spot:z(g[0]),perform:'love',sec:2.5});g[1].start({label:'deixou a bola para '+g[0].h.who(),spot:z(g[1]),perform:'look',sec:3})}}}
+    return null;
+  }
+  // um pet doente ganha companhia, mesmo dormindo ou descansando
+  consola(){const o=this.h.others().filter(o=>o.life.s.sick&&!o.life.act?.hopped&&!o.life.exit&&o.life.act?.phase!=='go')[0];if(!o)return null;const a=this.a,b=o.actor,dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||1,v=1.1+(a.k+b.k)*1.05,p=nearestFree(b.x+dx/d*v,b.z+dz/d*v);
+    return {label:'cuidando de '+o.nome,spot:{...p,yaw:Math.atan2(b.x-p.x,b.z-p.z)},perform:'sit',sec:8,ask:'💗',onStart:()=>o.life.recebe(this,'look',16),onEnd:()=>{if(this.perto(o)){o.life.s.love=clamp(o.life.s.love+4);this.h.laco(o,'consola')}}}}
   habito(id){const x=HABITOS[this.kind]?.find(q=>q.id===id);return x&&fazHabito(this,x)}
   quirk(q){
     const explore={label:'explorando',spot:this.randomSpot(pick(Object.keys(ROOMS))),perform:'look',sec:rnd(2,5)};
@@ -181,7 +215,12 @@ export class Life{
     add('cochilo',s.energy<75?1.3:.3,90,()=>({label:'cochilando no tapete',spot:lugar('tapete',this),perform:'sleep',sec:rnd(12,20),quieto:true}));
     const sei=aprendidos(s);if(sei.length)add('truque',.8,120,()=>{const q=pick(sei);return {label:'mostrando que sabe '+q.n.toLowerCase(),spot:lugar('tutor',this),perform:q.faz,sec:q.sec,whole:q.whole}});
     add('sozinho',.35,120,()=>this.afasta());
-    if(outros.length){add('espia',1,45,()=>this.social('espia'));if(this.kind!=='cat')add('cumprimenta',1.1,60,()=>this.social('cumprimenta'))}
+    const solto=this.h.bolaLivre();
+    if(outros.length){add('espia',1,45,()=>this.social('espia'));if(this.kind!=='cat')add('cumprimenta',1.1,60,()=>this.social('cumprimenta'));
+      // o que fazem juntos muda com a amizade: [desconhecidos, conhecidos, amigos, melhores amigos]
+      const o=this.vizinho(18);if(o&&o.life.livre){const n=this.h.nivel(o),du=(id,p,cd)=>add(id,p[n],cd,()=>this.dupla(id,o));
+        du('brinca',s.energy>35?[.4,.9,1.5,1.8]:[0,0,.3,.4],55);du('descansa',[0,.5,1,1.5],80);du('junto',[0,0,.4,1.3],70);if(solto){du('compartilha',[0,.2,.9,1.3],110);du('disputa',s.energy>35?[.2,.7,.45,.2]:[0,0,0,0],110)}}
+      if(outros.some(o=>o.life.s.sick)&&!s.sick)add('consola',2.4,75,()=>this.consola())}
     add('convite',s.lv>=1?.5:0,110,()=>{const b=s.fun<s.love;return {label:b?'te chamando para brincar':'querendo sua atenção',spot:lugar('tutor',this),perform:'ask',sec:10,ask:b?'🎾':'💙',need:b?'fun':'love'}});
     const bp=this.h.ball.position,solta=this.h.bolaLivre();
     if(solta&&s.energy>35)add('chuta',1.1,60,()=>({label:'brincando com a bola',spot:lugar('bola',this),perform:'play',sec:4,onBegin:()=>this.h.chuta(this.a)}));
