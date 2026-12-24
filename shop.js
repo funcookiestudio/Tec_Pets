@@ -121,6 +121,9 @@ export const ITEMS={
   kit:{c:'vacina',p:30,i:'🧰',n:'Kit de Reparo',d:'Conserta o problema de quem ficou sem vacina.'},
   capacete:{d:'Bolha de vidro para passeios no vácuo.', c:'hat',n:'Capacete espacial',i:'🪐',p:180}, visor:{d:'Lente holográfica sobre os olhos.', c:'hat',n:'Visor neon',i:'🕶️',p:110},
   mochila:{d:'Dois propulsores nas costas.', c:'cloth',n:'Mochila a jato',i:'🚀',p:200}, traje:{d:'Colete de astronauta com painel de luzes.', c:'cloth',n:'Traje de astronauta',i:'👨‍🚀',p:220}, asas:{d:'Asas de luz que flutuam nas costas.', c:'cloth',n:'Asas holográficas',i:'🪽',p:240},
+  caminha:{d:'Fica no quarto, ao lado da cama. Os pets pequenos correm para dormir nela.',c:'cama',n:'Caminha pet',i:'🐾',p:120},
+  aqua1:{d:'Base industrial com pés e luzes ciano.',c:'cama',n:'Aquário Industrial',i:'🐠',p:150}, aqua2:{d:'Base de laboratório com indicador luminoso.',c:'cama',n:'Aquário Laboratório',i:'🧪',p:170}, aqua3:{d:'Base fina, com anéis e luzes curvas.',c:'cama',n:'Aquário Minimalista',i:'🫧',p:190},
+  aqua4:{d:'Base robusta com módulos e pés geométricos.',c:'cama',n:'Aquário Modular',i:'🔷',p:220}, aqua5:{d:'Dois níveis e um anel de luz no chão.',c:'cama',n:'Aquário Premium',i:'💎',p:260},
   capsula:{d:'Cápsula de descanso para o quarto.', c:'deco',n:'Cama-cápsula',i:'🛌',p:220}, aliena:{d:'Planta de outro planeta.', c:'deco',n:'Planta alienígena',i:'👽',p:110}, aquario:{d:'Peixes flutuando sem gravidade.', c:'deco',n:'Aquário de gravidade zero',i:'🫧',p:180},
   janela:{d:'Vista para as estrelas.', c:'deco',n:'Janela para o espaço',i:'🌌',p:160}, aspirador:{d:'Robozinho de limpeza.', c:'deco',n:'Robô aspirador',i:'🤖',p:130},
   bone:{d:'Boné azul para o dia a dia.', c:'hat',n:'Boné',i:'🧢',p:60}, gorro:{d:'Aquece os circuitos nas noites frias.', c:'hat',n:'Gorro',i:'❄️',p:80}, laco:{d:'Um laço rosa delicado.', c:'hat',n:'Laço',i:'🎀',p:50},
@@ -132,7 +135,7 @@ export const ITEMS={
   quadro:{d:'Lembrança na parede.', c:'deco',n:'Quadro de patinha',i:'🖼️',p:90}, luzes:{d:'Luzinhas coloridas.', c:'deco',n:'Varal de luzes',i:'✨',p:140}
 };
 for(const[k,v]of Object.entries(CORES))ITEMS['cor_'+k]={c:'cor',cor:k,p:v.main?120:0,i:v.i,n:v.n,raro:v.raro,nivel:v.nivel,...(v.so?{sp:v.so}:{}),d:v.raro?`${v.arco?'A mais rara de todas':(v.so?'Exclusiva desta espécie. ':'')+'Variante '+NIVEIS[v.nivel][2]}: não está à venda. Só nasce de ovo, por sorte: ${chance(k)}.`:'Pintura completa: corpo, detalhes e luzes.'};
-export const TABS=[['racao','🍖 Rações'],['petisco','🍬 Petiscos'],['vacina','💉 Vacinas'],['toy','🧸 Brinquedos'],['hat','🎩 Cabeça'],['cloth','👕 Roupas'],['cor','🎨 Cores'],['deco','🪴 Enfeites']];
+export const TABS=[['racao','🍖 Rações'],['petisco','🍬 Petiscos'],['vacina','💉 Vacinas'],['toy','🧸 Brinquedos'],['hat','🎩 Cabeça'],['cloth','👕 Roupas'],['cor','🎨 Cores'],['cama','🛏️ Camas'],['deco','🪴 Enfeites']];
 export const SICK={av:'🐞 Bug de sistema',fe:'🔩 Juntas rangendo',fw:'🔋 Bateria viciada'};
 const M=(c,e)=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...(e?{emissive:c,emissiveIntensity:e}:{})});
 function add(G,g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;G.add(o);return o}
@@ -273,6 +276,8 @@ export function dress(actor,d){
 }
 export const headSize=(actor,k)=>{const f=actor.fit;if(f?.head)f.head.scale.setScalar(f.headScale*k)};
 const AT={planta:[-8.2,8.9],lampada:[11.2,-9.2],tapete:[4,5],quadro:[-4.6,-9.75],luzes:[8,-9.8],capsula:[-10.8,-2.2],aliena:[8.3,9],aquario:[-4.9,9],janela:[-7,-9.85],aspirador:[1.4,8.8]};
+// enfeites que também cabem em cima dos móveis, com a escala que usam lá
+export const MESA={planta:.45,aliena:.5,lampada:.38,aquario:.5};
 const SOLID={planta:[1.2,1.2],lampada:[1,1],capsula:[1.9,3],aliena:[1.3,1.3],aquario:[1.9,1.9],aspirador:[1.7,1.7]};
 export function decorMesh(id){
   const G=new THREE.Group();

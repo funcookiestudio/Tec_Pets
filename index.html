@@ -21,6 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:#1c2240;bor
 button:disabled{opacity:.4;cursor:default}
 .scr{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:10px;pointer-events:none}
 .scr>*{pointer-events:auto}
+#room>*{pointer-events:none}#room button,#room #anims,#room #album{pointer-events:auto}
 [hidden]{display:none!important}
 h1{font-size:22px;text-align:center}
 p{color:#aab3d6;font-weight:500;text-align:center}
@@ -127,6 +128,10 @@ body:not(.teste) .t{display:none!important}
 #shopKinds button{flex:1;min-width:0;padding:6px 2px;font-size:11px;min-height:36px;border:2px solid transparent;background:#12162e}
 #shopKinds button.on{border-color:#35f3ff;background:#232c55}
 #shopKinds small{display:block;color:#f5ad17;font-weight:700}
+#shopCard:has(#shopKinds button:nth-child(4)) #shopKinds:not([hidden]),#lugarBts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#lugar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(360px,94vw);background:#1c2240;border:2px solid #35406e;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center;z-index:5;box-shadow:0 8px 30px #0008}
+#lugar[hidden]{display:none}#lugarMeus{display:flex;gap:4px;overflow-x:auto}#lugarMeus button{flex:1 0 auto;min-width:84px}#lugarMeus[hidden],#lugarDica:empty{display:none}#lugarDica{font-size:13px;color:#b9c2ee}#lugar #lugarBts{grid-template-columns:repeat(3,1fr);max-height:min(210px,38vh);overflow-y:auto}#lugarBts span{display:block;font-size:22px;line-height:1.2}#lugar button{min-height:44px;padding:6px 4px;font-size:12px;border:2px solid transparent;background:#12162e;border-radius:12px}#lugar button.on{border-color:#35f3ff;background:#232c55}#lugar small{display:block;color:#f5ad17;font-weight:700}#lugar .fim{display:flex;gap:6px}#lugar .fim button{flex:1;font-size:14px}#lugarFim{background:#2a6f86!important}
+@media (max-height:520px) and (orientation:landscape){#lugar{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:330px}}
 #shopCores,#selCores{display:flex;gap:4px;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;padding:3px;scrollbar-width:none}#shopCores[hidden],#selCores[hidden]{display:none}
 .tinta{flex:0 0 30px;min-width:0;height:32px;padding:0;border-radius:99px;border:3px solid #35406e;font-size:14px;line-height:1}
 .tinta.on{border-color:#fff;box-shadow:0 0 0 2px #35f3ff}
@@ -164,11 +169,12 @@ body:not(.teste) .t{display:none!important}
     <button class="chip" id="albumBtn" style="margin-top:8px">📖 Lembranças</button> <button class="chip t" id="animBtn">🎬 Animações</button><div id="anims" hidden></div>
     <div id="album" hidden style="margin-top:6px;background:#1c2240;border-radius:12px;padding:10px;max-height:32vh;overflow:auto;font-size:13px;font-weight:500"></div>
   </div>
-  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="shopBtn">🛍️ Petshop</button><button class="chip" id="callBtn">📣 Chamar aqui</button><button class="chip t" id="age">⏩ +3 dias (teste)</button><button class="chip t" id="money">🪙 +100 (teste)</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
+  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="shopBtn">🛍️ Petshop</button><button class="chip" id="callBtn">📣 Chamar</button><button class="chip t" id="age">⏩ +3 dias (teste)</button><button class="chip t" id="money">🪙 +100 (teste)</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
 </section>
 <button id="bubble" hidden></button>
 <div style="position:fixed;right:max(8px,env(safe-area-inset-right));top:45%;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
 <button class="chip" id="install" hidden>⬇️ Instalar</button><button class="chip" style="background:#f5ad17;color:#1a1200" id="update" hidden>🔄 Atualizar</button></div>
+<div id="lugar" hidden><b id="lugarNome"></b><div id="lugarMeus"></div><span id="lugarDica"></span><div id="lugarBts"></div><div class="fim"><button id="lugarLoja">🛍️ Comprar mais</button><button id="lugarFim">Pronto</button></div></div>
 <div id="msg"></div><div id="flash"></div>
 <div id="cert" hidden><div><h1>📜 Certificado de adoção</h1><p id="certText"></p><input id="certName" maxlength="14" aria-label="Nome do pet" hidden><ul><li>🍖 Vou alimentar</li><li>🫧 Vou manter limpo</li><li>🎾 Vou brincar</li><li>💙 Vou voltar</li></ul><p style="font-size:13px">Adoção é para sempre: não há devolução.</p><button class="go" id="sign">🐾 Assinar com a patinha</button><button class="chip" id="certNo">Ainda não</button></div></div>
 <div id="shop" hidden>
@@ -194,11 +200,12 @@ import {ponyClips} from './pony-anim.js';
 import {spiderClips} from './spider-anim.js';
 import {budgieClips} from './budgie-anim.js';
 import {seahorseClips} from './seahorse-anim.js';
-import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree,catProps} from './house.js';
+import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree,catProps,camaBlocks} from './house.js';
+import {camaMesh,arrumaCamas,ehAquario,LUGARES,MOVEIS,lugarVago,temPino,AQ} from './camas.js';
 import {HOURS,newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
 import {LEVELS,levelOf,today,remember,addCare,cared,canAdopt,SLOT_LEVEL} from './bond.js';
-import {ITEMS,TABS,SICK,dress,headSize,decorate,decorMesh,thing} from './shop.js';
+import {ITEMS,TABS,SICK,dress,headSize,decorate,decorMesh,MESA,thing} from './shop.js';
 import {CORES,NIVEIS,paint,swatches,sortearCor,chance,tickCores} from './cores.js';
 import {criarAura,moverAura} from './aura.js';
 import {CatActor,ClipActor} from './pet-actor.js';
@@ -314,7 +321,7 @@ let msgT;
 function say(t){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').style.opacity=0,2200)}
 
 function screen(s){
-  $('shop').hidden=true;
+  $('shop').hidden=$('lugar').hidden=true;
   mode=s;for(const id of['sel','hatch','room'])$(id).hidden=id!==s;
   house.group.visible=s==='room';stage.visible=s!=='room';eggG.visible=s==='hatch';$('bubble').hidden=true;
   cam.clearViewOffset();light(false);if(s!=='room'){camX=camZ=0;sun.position.set(4,9,7);sun.target.position.set(0,0,0)}resize();
@@ -438,9 +445,51 @@ function hitEgg(){
 // ---- casa ----
 const DAILY=25;
 const playerSpot=()=>({x:viewX,z:viewZ+2});
+// camas que o jogador tem, com a altura certa para este pet boiar no meio da água
+function camasDe(r){
+  const b=new THREE.Box3().setFromObject(r.actor.root),meio=(b.max.y+b.min.y)/2-r.actor.root.position.y;
+  return {caminha:save.inv.includes('caminha'),mesa:Object.values(save.aq||{}).includes('mesa'),aquarios:Object.entries(save.aq||{}).filter(([id,l])=>ehAquario(id)&&LUGARES[l]&&save.inv.includes(id)).map(([id,l])=>{const q=LUGARES[l];return {id,lugar:l,x:q.x,z:q.z,yaw:0,h:q.h+.6*AQ-meio,from:q.from}})};
+}
+// o enfeite que está em cima de um móvel sai do lugar dele no chão
+function arruma(){save.aq??={};decorate(house.group,save.inv.filter(id=>!save.aq[id]));arrumaCamas(house.group,save.inv,save.aq,id=>{const m=decorMesh(id);m.scale.setScalar(MESA[id]);return m});camaBlocks(save.inv.includes('caminha'))}
+// troca o aquário de lugar; se o lugar já tem outro, os dois trocam
+function poeAquario(id,lugar){
+  const aq=save.aq,antes=aq[id]||null;if(antes===lugar)return;const outro=lugar&&Object.keys(aq).find(k=>aq[k]===lugar);
+  if(outro){if(antes)aq[outro]=antes;else delete aq[outro]}
+  if(lugar)aq[id]=lugar;else delete aq[id];
+  const mexidos=[id,outro].filter(Boolean);
+  for(const r of residents)if(mexidos.includes(r.life.act?.spot?.id)&&r.life.act.sleeping){if(r.life.act.phase==='do')r.life.finish();else r.life.stop()}
+  for(const r of residents)r.life.queue=r.life.queue.filter(q=>!mexidos.includes(q.spot?.id));
+  arruma();store();
+}
+function botoesLugar(K,id,depois){
+  K.textContent='';for(const[k,l]of Object.entries(LUGARES)){const dono=Object.keys(save.aq).find(a=>save.aq[a]===k),o=document.createElement('button');o.className=dono===id?'on':'';
+    o.innerHTML=`${l.i} ${l.n}<small>${dono===id?'✔ Aqui':dono?'Trocar com '+curto(dono):'Livre'}</small>`;o.onclick=()=>{poeAquario(id,k);beep(760);depois()};K.append(o)}
+}
+// painel do móvel: tocar no móvel mostra o que dá para pôr em cima dele
+let lugarK=null;
+const cabe=id=>ehAquario(id)||!!MESA[id];
+function abreMovel(k){
+  lugarK=k||null;$('lugar').hidden=!k;if(!k)return;
+  const mv=Object.values(MOVEIS).find(m=>m.l.includes(k)),noLugar=l=>Object.keys(save.aq).find(a=>save.aq[a]===l&&save.inv.includes(a)),aqui=noLugar(k);
+  $('lugarNome').textContent=mv.i+' '+mv.n;
+  const L=$('lugarMeus'),K=$('lugarBts');L.textContent=K.textContent='';L.hidden=mv.l.length<2;
+  const bt=(onde,html,on,fn)=>{const o=document.createElement('button');o.className=on?'on':'';o.innerHTML=html;o.onclick=fn;onde.append(o)};
+  if(mv.l.length>1)mv.l.forEach((l,n)=>{const d=noLugar(l);bt(L,`${n?'Lado direito':'Lado esquerdo'}<small>${d?ITEMS[d].i+' '+curto(d):'Livre'}</small>`,l===k,()=>abreMovel(l))});
+  const usa=id=>{poeAquario(id||aqui,id?k:null);beep(760);abreMovel(k)};
+  bt(K,'<span>🚫</span>Nada<small>'+(aqui?'Tirar':'✔ Vazio')+'</small>',!aqui,()=>aqui&&usa(null));
+  const meus=[...new Set(save.inv)].filter(cabe);
+  for(const id of meus){const l=save.aq[id];bt(K,`<span>${ITEMS[id].i}</span>${curto(id)}<small>${l===k?'✔ Aqui':l?LUGARES[l].c:ehAquario(id)?'📦 Guardado':'No chão'}</small>`,l===k,()=>l!==k&&usa(id))}
+  $('lugarDica').textContent=meus.length?'':'Você ainda não tem nada para colocar aqui.';
+}
+const curto=id=>ITEMS[id].n.replace('Aquário de gravidade zero','Gravidade zero').replace('Aquário ','');
+// leva a câmera até o móvel escolhido, deixando-o acima do painel
+function mostraLugar(l){follow=false;viewX=LUGARES[l].x;viewZ=LUGARES[l].z+1.5;drawActs()}
+$('lugarFim').onclick=()=>abreMovel(null);
+$('lugarLoja').onclick=()=>{abreMovel(null);$('shopBtn').click();[...$('shopTabs').children].find(b=>b.textContent.includes('Camas'))?.click()};
 function makeHooks(r){
   const d=r.d;
-  return {say,who:()=>d.name,ball,player:playerSpot,others:()=>residents.filter(o=>o!==r&&o.life).map(o=>({actor:o.actor,life:o.life,nome:o.d.name})),
+  return {say,who:()=>d.name,ball,player:playerSpot,camas:()=>camasDe(r),others:()=>residents.filter(o=>o!==r&&o.life).map(o=>({actor:o.actor,life:o.life,nome:o.d.name})),
     bowl:()=>d.bowl,
     eat:()=>!!d.bowl,
     ate:()=>{const f=FX[tierOf(d.bowl)];if(!f)return;for(const k in f)add(d,k,f[k]);const fav=favorite(d,d.bowl);d.bowl=null;r.life.bond(2);emit(heartG,heartM,fav?16:4,1.5,1.5,r.actor.x,r.actor.z);say(fav?`${d.name} AMOU! É a favorita 💖`:d.name+': nham!');drawAlbum();store()},
@@ -470,7 +519,7 @@ async function goRoom(){
     r.actor.setScale(tamanho(d));r.life=new Life(d.type,r.actor,d,makeHooks(r));r.life.vaga=i;{const b=new THREE.Box3().setFromObject(r.actor.root).getSize(new THREE.Vector3());r.life.mini=b.x<1.35&&b.z<1.35}dress(r.actor,d);r.actor.setScale(tamanho(d));r.actor.place(...SPAWN[i]);criarAura(r.actor,CORES[d.cor]);list.push(r);
   }
   for(const r of list)scene.add(r.actor.root);
-  save.inv??=[];pantry();for(const d of save.pets)health(d);decorate(house.group,save.inv);catProps(house.group,list.some(r=>r.d.type==='cat'));setToy();
+  save.inv??=[];pantry();for(const d of save.pets)health(d);arruma();catProps(house.group,list.some(r=>r.d.type==='cat'));setToy();
   residents=list;follow=true;viewX=camX=-6;viewZ=camZ=5;$('anims').hidden=$('album').hidden=true;
   focus(Math.min(save.sel,residents.length-1));
   residents.forEach((r,i)=>{
@@ -497,7 +546,7 @@ async function loadPreview(){
 }
 function closeShop(){
   opening++;dropPreview();cam.clearViewOffset();$('shop').hidden=true;screen('room');for(const r of residents){r.actor.root.visible=true;paint(r.actor.o,r.d.cor);criarAura(r.actor,CORES[r.d.cor]);r.actor.camo=null;dress(r.actor,r.d)}
-  decorate(house.group,save.inv);setToy();shown='';drawPets();hud();drawActs();
+  arruma();setToy();shown='';drawPets();hud();drawActs();
 }
 // o pet experimenta o item escolhido antes da compra
 function tryOn(){
@@ -506,6 +555,7 @@ function tryOn(){
   const wear={...P.wear};if(it&&(it.c==='hat'||it.c==='cloth'))wear[it.c]=sel;dress(preview,{...P,wear});
   const cor=it?.c==='cor'?it.cor:P.cor;paint(preview.o,cor);criarAura(preview,CORES[cor]);
   if(!it||it.c==='hat'||it.c==='cloth'||it.c==='cor')return;
+  if(it.c==='cama'){const id=sel;preview.root.visible=false;camaMesh(id).then(m=>{if(mode!=='shop'||sel!==id||seen||!preview)return;if(prop)scene.remove(prop);prop=m;const b=new THREE.Box3().setFromObject(m),z=b.getSize(new THREE.Vector3()),k=3.2/Math.max(z.x,z.y,z.z);m.scale.setScalar(k);m.position.set(0,.2,0);scene.add(m)});return}
   if(it.c==='deco'){prop=decorMesh(sel);const b=new THREE.Box3().setFromObject(prop),z=b.getSize(new THREE.Vector3()),m=b.getCenter(new THREE.Vector3()),k=3.4/Math.max(z.x,z.y,z.z);prop.scale.setScalar(k);prop.position.set(-m.x*k,.2-b.min.y*k,-m.z*k);preview.root.visible=false}
   else{prop=it.shape?.length||it.c!=='toy'?thing(sel):null;
     if(it.c==='toy'&&!it.shape){prop=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshStandardMaterial({color:it.cor,emissive:it.brilho?it.cor:0,flatShading:true}));prop.position.set(0,.55,2.6)}
@@ -523,7 +573,7 @@ function petInfo(){
   b.disabled=!!no||falta>0;b.textContent=no?`🔒 ${no}`:falta>0?`Faltam ${falta} 🪙`:KINDS[kind].price?`Comprar · ${KINDS[kind].price} 🪙`:'Adotar grátis';
 }
 function info(){
-  $('shopCores').hidden=$('shopKinds').hidden=true;$('shopCard').classList.toggle('pets',tab==='pets');
+  $('shopCores').hidden=$('shopKinds').hidden=true;$('shopCard').classList.toggle('pets',tab==='pets'||tab==='cama');
   if(tab==='pets'){if(PETS[sel])return petInfo();
     $('shopName').textContent='Conheça os pets';$('shopDesc').textContent=adoptBlock()?`🔒 ${adoptBlock()}. Você já pode conhecer todos.`:'Toque em um pet para ver de perto e adotar.';$('shopBuy').hidden=true;return}
   const b=$('shopBuy'),it=ITEMS[sel];
@@ -538,7 +588,8 @@ function info(){
     if((P.cor||'orig')===it.cor){label='É a cor atual';b.disabled=true;price=0}else if(P.rara===it.cor){price=0;label='Voltar à cor de nascença';text='A cor com que nasceu. É dele para sempre.'}else if(it.raro){price=0;if(PREVIA)label='🧪 Pintar grátis (teste)';else{label='🔒 Só nasce de ovo';b.disabled=true}}else label=it.p?`Pintar · ${it.p} 🪙`:'Voltar à cor original';
   }else if(owned(sel,it)){
     price=0;const on=it.c==='toy'?save.toy===sel:P.wear?.[it.c]===sel;
-    if(it.c==='deco'){label='Já está na casa';b.disabled=true}else if(it.sp){label='Já é seu';b.disabled=true}else label=on?'Tirar':'Usar';
+    if(it.c==='cama'&&ehAquario(sel)){const K=$('shopKinds');K.hidden=false;botoesLugar(K,sel,()=>{drawShop()});text=save.aq[sel]?'Toque em outro lugar para mover.':'📦 Está guardado. Escolha um lugar, ou toque no móvel dentro da casa.';const vago=lugarVago(save.aq);label=save.aq[sel]?'Guardar':vago?'Colocar: '+LUGARES[vago].n:'Escolha um lugar acima';b.disabled=!save.aq[sel]&&!vago}
+    else if(it.c==='deco'||it.c==='cama'){label='Já está na casa';b.disabled=true;if(MESA[sel])text='Na casa, toque em um móvel para pôr em cima dele.'}else if(it.sp){label='Já é seu';b.disabled=true}else label=on?'Tirar':'Usar';
   }else if(it.lv!==undefined){label=`Vínculo: ${LEVELS[it.lv].n}`;b.disabled=true;price=0;text='Este só o carinho libera.'}
   if(price&&save.coins<price&&!b.disabled){label=`Faltam ${Math.ceil(price-save.coins)} 🪙`;b.disabled=true}
   $('shopDesc').textContent=text;b.textContent=label;
@@ -570,7 +621,8 @@ $('shopBuy').onclick=()=>{
   else if(it.c==='cor'){if((P.cor||'orig')!==it.cor&&(P.rara===it.cor||(it.raro?PREVIA:pay()))){P.cor=it.cor;remember(P,'Pintura nova: '+CORES[it.cor].n);say(`${P.name} ficou lindo!`)}}
   else if(it.c==='vacina'){if(pay()){P.vac[sel]=Math.max(Date.now(),P.vac[sel]||0)+it.dias*864e5;remember(P,'Vacina: '+it.n);say(P.name+' vacinado!')}}
   else{
-    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
+    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(ehAquario(sel)){const l=lugarVago(save.aq??={});if(l){save.aq[sel]=l;say(`${it.n} foi para: ${LUGARES[l].n}`)}else say(it.n+' guardado: os lugares estão cheios')}else if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
+    else if(ehAquario(sel))poeAquario(sel,save.aq[sel]?null:lugarVago(save.aq));
     else if(it.c==='toy')save.toy=save.toy===sel?null:sel;
     else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=P.wear[it.c]===sel?null:sel}
   }
@@ -636,9 +688,10 @@ const viewRoom=()=>follow?roomAt(actor.x,actor.z):roomAt(viewX,viewZ);
 function actsFor(r){
   if(r==='cozinha'){const L=[];for(const[id,it]of Object.entries(ITEMS))if((it.c==='racao'||it.c==='petisco')&&it.sp===P.type&&save.pantry[id])L.push([id,it.i,`${it.n} ×${save.pantry[id]}`]);
     if(!L.some(x=>ITEMS[x[0]].c==='racao'))L.push(['cubo','🧊','Cubo grátis']);L.push(['loja','🛍️','Petshop']);return L}
-  if(r==='sala')return [...ACTS.sala,...Object.entries(ITEMS).filter(([id,it])=>it.c==='toy'&&it.sp===P.type&&save.inv.includes(id)).map(([id,it])=>[id,it.i,it.n])];
+  if(r==='sala')return [...(life?.act?.sleeping&&life.act.spot.lugar&&life.act.spot.lugar!=='criado'?[['sleep','🌙','Dormir']]:[]),...ACTS.sala,...Object.entries(ITEMS).filter(([id,it])=>it.c==='toy'&&it.sp===P.type&&save.inv.includes(id)).map(([id,it])=>[id,it.i,it.n])];
   return ACTS[r];
 }
+
 function drawActs(){
   if(!actor||mode!=='room')return;
   const r=viewRoom(),z=!!life?.act?.sleeping;shown=r+z;$('acts').textContent='';
@@ -756,11 +809,24 @@ el.addEventListener('pointerup',e=>{
     if(life.carinho())return hud(),store();
     if(!life.act||(!life.act.player&&!life.act.hopped&&life.act.phase!=='do'&&!life.exit))life.request({id:'pet',label:'ganhando carinho',spot:{x:actor.x,z:actor.z,yaw:0},perform:'love',sec:3});
     hud();store();
-  }else if(ray.ray.intersectPlane(ground,hit)&&Math.abs(hit.z)<10&&Math.abs(hit.x)<12){
+  }else if(tocaMovel())return;
+  else if(!$('lugar').hidden)abreMovel(null);
+  else if(ray.ray.intersectPlane(ground,hit)&&Math.abs(hit.z)<10&&Math.abs(hit.x)<12){
     const q=nearestFree(hit.x,hit.z);life.call(q.x,q.z);
   }
 });
 
+// qual móvel foi tocado; a caixa cresce quando há algo em cima ou o sinal de +
+function tocaMovel(){
+  let melhor=null,dist=1e9;const p=new THREE.Vector3();
+  for(const m of Object.values(MOVEIS)){
+    const cheio=m.l.some(l=>Object.values(save.aq).includes(l))||temPino(house.group,m);
+    box.min.set(m.x-m.w/2,0,m.z-m.d/2);box.max.set(m.x+m.w/2,m.h+(cheio?1.3:.1),m.z+m.d/2);
+    if(ray.ray.intersectBox(box,p)&&p.distanceTo(cam.position)<dist){dist=p.distanceTo(cam.position);
+      melhor=m.l.length<2?m.l[0]:p.x<m.x?m.l[0]:m.l[1]}}
+  if(melhor){abreMovel(melhor);mostraLugar(melhor);beep(660)}
+  return !!melhor;
+}
 function resize(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
 }
@@ -791,7 +857,8 @@ else goSelect();
 const clock=new THREE.Clock(),head=new THREE.Vector3();let acc=0,t=0,zz=0;
 function update(dt){
   t+=dt;tickCores(dt);if(mode==='shop')moverAura(preview,dt);
-  if(mode==='shop'){preview?.update(dt);if(preview)preview.root.rotation.y=shopYaw;if(prop){if(ITEMS[sel]?.c==='deco')prop.rotation.y=shopYaw;else prop.rotation.y+=dt}}
+  const pin=house.group.getObjectByName('pinos');if(pin)pin.position.y=Math.sin(performance.now()/300)*.08;
+  if(mode==='shop'){preview?.update(dt);if(preview)preview.root.rotation.y=shopYaw;if(prop){if(['deco','cama'].includes(ITEMS[sel]?.c))prop.rotation.y=shopYaw;else prop.rotation.y+=dt}}
   else if(mode!=='room')actor?.update(dt);
   if(mode==='sel'&&choice!=='cat')pet.rotation.y=Math.sin(t*.5)*.45;
   if(mode==='hatch'&&!hatching&&(acc+=dt)>=.5){acc=0;eggUI();if(progress(save.egg)>=.3&&progress(save.egg)<.9&&Math.random()<.2)shake=.35}

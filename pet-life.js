@@ -1,3 +1,4 @@
+import {AQUATICOS} from './camas.js';
 import {SPOTS,ROOMS,GATO,roomAt,nearestFree} from './house.js';
 // Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=v=>Math.max(0,Math.min(100,v));
@@ -48,7 +49,7 @@ export class Life{
     }
     this.act={sec:6,...act,phase:'go',left:act.sec??6};
     // cada pet usa um canto da cama, para não dormirem um dentro do outro
-    if(this.act.sleeping&&!act.spot.caminha){const i=this.vaga||0;this.act.spot={...act.spot,x:act.spot.x+(i%2?1.02:-1.02),z:act.spot.z-(i>1?2.2:0)}}this.ask=null;this.exit=null;this.label=act.label;
+    if(this.act.sleeping&&!act.spot.id){const i=this.vaga||0;this.act.spot={...act.spot,x:act.spot.x+(i%2?1.02:-1.02),z:act.spot.z-(i>1?2.2:0)}}this.ask=null;this.exit=null;this.label=act.label;
     this.act.onStart?.();
     const sp=this.act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
   }
@@ -61,9 +62,12 @@ export class Life{
   here(dx=0){return {...nearestFree(this.a.x+dx,this.a.z+rnd(-1,1)),yaw:0}}
   randomSpot(room){return {...nearestFree(ROOMS[room].x+rnd(-4,4),ROOMS[room].z+rnd(-3,3)),yaw:rnd(-1,1)}}
   eat(){return {label:'comendo',spot:SPOTS.pote,perform:'eat',sec:5,onBegin:()=>{if(!this.h.eat()){this.start(this.beg('food'))}},onEnd:()=>this.h.ate()}}
-  // pet pequeno prefere a caminha, se estiver vazia; os outros dormem na cama
-  sleep(forced){const cheia=this.h.others().some(o=>[o.life.act,o.life.exit?.next].some(a=>a?.spot?.caminha));
-    return {label:'dormindo',spot:this.mini&&!cheia?SPOTS.caminha:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
+  // peixes e cavalo-marinho procuram o aquário vazio mais perto; pet pequeno prefere a caminha; sem vaga, todos dormem na cama
+  sleep(forced){const tem=this.h.camas(),ocupa=o=>[o.act,o.exit?.next,...o.queue].map(a=>a?.sleeping&&a.spot.id),cheios=new Set(this.h.others().flatMap(o=>ocupa(o.life)));
+    let spot=SPOTS.cama,label='dormindo';
+    if(AQUATICOS.has(this.kind)){const d=q=>Math.hypot(q.x-this.a.x,q.z-this.a.z),q=tem.aquarios.filter(q=>!cheios.has(q.id)).sort((a,b)=>d(a)-d(b))[0];if(q){spot=q;label='dormindo no aquário'}}
+    else if(this.mini&&tem.caminha&&!cheios.has('caminha'))spot=SPOTS.caminha;
+    return {label,spot,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
   bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),
     onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.say('Limpinho!')}}}
   beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:3.8,z:-4.5,yaw:0},love:this.here()}[need];
@@ -71,7 +75,8 @@ export class Life{
   sulk(){return {label:'emburrado',spot:SPOTS.canto,perform:'sulk',sec:12,ask:'😒'}}
   // ----- só do gato: móveis, caixa, manha e os outros pets -----
   // sai de um ponto livre em frente ao móvel, na distância que o tamanho dele pede
-  movel(id){const g=GATO[id],k=this.a.k,d=id==='caixa'?.5+k:Math.max(.62,1.45*k),v=id==='torre'||id==='caixa'||id==='mesa'?g.front+d:0;
+  movel(id){const g={...GATO[id]},k=this.a.k;if(id==='mesa'&&this.h.camas().mesa)g.x-=.52; // divide a mesinha com o aquário
+    const d=id==='caixa'?.5+k:Math.max(.62,1.45*k),v=id==='torre'||id==='caixa'||id==='mesa'?g.front+d:0;
     const out=g.dx?{x:g.front+d*g.dx,z:g.z}:{x:g.x,z:v},yaw=Math.atan2(g.x-out.x,g.z-out.z);return {g:{x:g.x,z:g.z,h:g.h,out},spot:{...out,yaw}}}
   manha(id){
     const me=(label,perform,extra)=>({label,perform,whole:true,sec:40,...extra}),q=this.h.player(),perto=()=>({...nearestFree(q.x+rnd(-1.5,1.5),q.z),yaw:0}),aqui=()=>({x:this.a.x,z:this.a.z,yaw:0}),s=this.s;
