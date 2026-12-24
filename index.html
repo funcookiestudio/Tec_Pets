@@ -258,6 +258,12 @@ $('load').remove();
 
 let pet=null,actor=null,life=null,P=null,E=null,residents=[],loading=0,mode='',choice='dog',taps=0,shake=0;
 let follow=true,viewX=-6,viewZ=5,camX=0,camZ=0,zoom=1,shown='';
+// porte de cada espécie quando adulta (1 = tamanho do modelo). Ordem natural, sem chegar ao tamanho real
+// REGRA: todo pet novo entra aqui, pela altura do adulto comparada com a do cachorro (100%):
+//   muito grande (cavalo, urso) 110-120% · grande (cachorro, foca, pinguim) 80-100% · médio (gato, coruja, coelho) 65-75%
+//   pequeno (calopsita, camaleão) 45-50% · muito pequeno (abelha, hamster, peixinho) 33-40%, nunca menos
+const PORTE={pony:1.3,dog:1.05,seal:1.05,penguin:.95,cat:.82,owl:.72,rabbit:.62,chameleon:.58,cockatiel:.55,bee:.55,hamster:.5,betta:.48,clownfish:.48};
+const porte=k=>PORTE[k]??.8,tamanho=d=>BASE*Math.max(.34,porte(d.type)*stageOf(d.born).size); // .34: bebê pequeno continua fácil de ver e tocar
 const BASE=.55,clampX=v=>Math.max(-8,Math.min(8,v)),clampZ=v=>Math.max(-6,Math.min(6,v));
 function showPet(type,cor){
   clearStage();clearHouse();const g=M[type];paint(g.scene,cor);pet=g.scene;pet.position.set(0,0,0);pet.rotation.set(0,0,0);pet.scale.setScalar(1);
@@ -418,7 +424,7 @@ async function makeModel(type,cor){
 }
 // abelha e camaleão têm animações feitas em código; o grupo externo guarda a escala, que o jogo redefine no objeto do pet
 function prep(k,g){
-  const clips={bee:[beeClips,.82],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68],pony:[ponyClips,.6]}[k];if(!clips)return g;
+  const clips={bee:[beeClips,.61],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68],pony:[ponyClips,.6]}[k];if(!clips)return g;
   const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations};
 }
 const SPAWN=[[-6,6],[-3,7],[-8,4],[-3,4]],OFF=[0,1.5,-1.5,3];
@@ -431,7 +437,7 @@ async function goRoom(){
   for(const [i,d] of save.pets.entries()){
     const g=await makeModel(d.type,d.cor);if(token!==loading)return;
     const r={d,actor:d.type==='cat'?new CatActor(g.scene,g.animations):new ClipActor(d.type,g.scene,g.animations)};
-    r.actor.setScale(BASE*stageOf(d.born).size);r.life=new Life(d.type,r.actor,d,makeHooks(r));r.life.off=OFF[i];dress(r.actor,d);r.actor.setScale(BASE*stageOf(d.born).size);r.actor.place(...SPAWN[i]);list.push(r);
+    r.actor.setScale(tamanho(d));r.life=new Life(d.type,r.actor,d,makeHooks(r));r.life.off=OFF[i];dress(r.actor,d);r.actor.setScale(tamanho(d));r.actor.place(...SPAWN[i]);list.push(r);
   }
   for(const r of list)scene.add(r.actor.root);
   save.inv??=[];pantry();for(const d of save.pets)health(d);decorate(house.group,save.inv);setToy();
@@ -451,12 +457,13 @@ async function openShop(t='pets'){
   if(!P)return;tab=t;sel=null;screen('shop');$('shop').hidden=false;stage.visible=true;house.group.visible=false;for(const r of residents)r.actor.root.visible=false;
   drawShop();await loadPreview();
 }
+const vitrine=k=>.8*(.55+.45*porte(k)); // na loja a diferença é menor, para ver os pequenos de perto
 async function loadPreview(){
   const show=tab==='pets'&&PETS[sel]?sel:null; // pet da vitrine, ou o pet do jogador
   const token=++opening,d=show?{type:show,cor:tint}:P;shopYaw=0;seen=show;dropPreview();const g=await makeModel(d.type,d.cor);if(token!==opening||mode!=='shop')return;
   preview=d.type==='cat'?new CatActor(g.scene,g.animations):new ClipActor(d.type,g.scene,g.animations);
-  if(show){paint(preview.o,tint);preview.setScale(.8*(kind==='puppy'?.68:1));scene.add(preview.root);preview.perform('greet');return}
-  dress(preview,d);preview.setScale(.8);scene.add(preview.root);tryOn();
+  if(show){paint(preview.o,tint);preview.setScale(vitrine(show)*(kind==='puppy'?.68:1));scene.add(preview.root);preview.perform('greet');return}
+  dress(preview,d);preview.setScale(vitrine(d.type));scene.add(preview.root);tryOn();
 }
 function closeShop(){
   opening++;dropPreview();cam.clearViewOffset();$('shop').hidden=true;screen('room');for(const r of residents){r.actor.root.visible=true;paint(r.actor.o,r.d.cor);r.actor.camo=null;dress(r.actor,r.d)}
@@ -614,7 +621,7 @@ for(const[k,r]of Object.entries(ROOMS)){const b=document.createElement('button')
 $('follow').onclick=()=>{follow=true;drawActs()};
 $('money').onclick=()=>{if(!save)return;save.coins+=100;store();hud()};
 $('callBtn').onclick=()=>{if(!life)return;const q=follow?nearestFree(actor.x,actor.z+1):nearestFree(viewX,viewZ+1.5);life.call(q.x,q.z);beep(880,3)};
-$('age').onclick=()=>{if(!P)return;P.born-=3*864e5;const l=addCare(P,3);store();actor.setScale(BASE*stageOf(P.born).size);
+$('age').onclick=()=>{if(!P)return;P.born-=3*864e5;const l=addCare(P,3);store();actor.setScale(tamanho(P));
   if(l)levelUp(P,l);else say(stageOf(P.born).name+'!');drawPets();drawAlbum()};
 $('bubble').onclick=()=>{follow=true;drawActs()};
 addEventListener('keydown',e=>{const r=Object.keys(ROOMS)[e.key-1];if(r&&mode==='room'&&e.target.tagName!=='INPUT')view(r)});
@@ -725,7 +732,8 @@ function resize(){
 }
 addEventListener('resize',resize);
 const TILT=.66; // ~38° olhando de cima
-const dist=()=>(cam.aspect<1?Math.min(40,13/cam.aspect):23)*zoom;
+const perto=()=>follow&&P?.type?.7+.3*Math.min(1,porte(P.type)):1; // chega mais perto dos pequenos
+let perto_=1;const dist=()=>(cam.aspect<1?Math.min(40,13/cam.aspect):23)*zoom*(perto_+=(perto()-perto_)*.05);
 function frameCamera(){
   if(mode==='shop'){const w=innerWidth,h=innerHeight;let ox,oy,d;
     if(h>w){const a=$('shopTop').getBoundingClientRect().bottom,b=$('shopCard').getBoundingClientRect().top; // espaço livre entre os botões e o cartão
@@ -766,7 +774,7 @@ function update(dt){
     sun.position.set(5,18,9);sun.target.position.set(0,0,0);
     light(life.sleeping&&viewRoom()==='quarto');
     if(life.sleeping&&(zz+=dt)>1){zz=0;emit(heartG,zM,1,2,1,actor.x,actor.z)}
-    if((acc+=dt)>=1){acc=0;for(const r of residents){health(r.d);decay(r.d,1,r.life.sleeping);if(r.d.sick==='fw'&&!r.life.sleeping)add(r.d,'energy',-.11);r.actor.setScale(BASE*stageOf(r.d.born).size)}save.at=Date.now();hud();store();
+    if((acc+=dt)>=1){acc=0;for(const r of residents){health(r.d);decay(r.d,1,r.life.sleeping);if(r.d.sick==='fw'&&!r.life.sleeping)add(r.d,'energy',-.11);r.actor.setScale(tamanho(r.d))}save.at=Date.now();hud();store();
       $('who').textContent=`${PETS[P.type].i} ${P.name} ${P.sex==='f'?'♀':'♂'} · ${stageOf(P.born).name}`}
     if(viewRoom()+!!life.act?.sleeping!==shown)drawActs();
     $('status').textContent=`${ROOMS[life.room].n} · ${life.status}${actor.camo?.on?' · camuflado':''} · ${LEVELS[P.lv].i} ${LEVELS[P.lv].n}`+(P.sick?` · ${SICK[P.sick]}`:'')+(life.queue.length?` · depois: ${life.queue.map(q=>q.label).join(', ')}`:'');

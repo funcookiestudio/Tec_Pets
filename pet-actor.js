@@ -32,7 +32,7 @@ const MOVE={
  rabbit:{walk:['Hop',2.2],run:['Run',3.8]},
  hamster:{walk:['Walk',1.5],run:['Run',3.2]},
  cockatiel:{walk:['Walk',1.2],run:['Fly',4,1.6]},
- bee:{walk:['Walk',1.3],run:['Fly',3.8]},
+ bee:{walk:['Walk',1],run:['Fly',3.6]},
  chameleon:{walk:['Walk',1.2],run:['Run',2.9]},
  penguin:{walk:['Walk',1.1],run:['Run',2.6]},
  seal:{walk:['Walk',1],run:['Run',2.4]},

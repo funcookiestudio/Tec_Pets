@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 // Animações do betta geradas em código. Ele flutua. Eixos do mundo: X = esquerda dele, Y = cima, Z = frente.
-const TAU=Math.PI*2,{sin,abs,PI}=Math,HOVER=1.3;
+const TAU=Math.PI*2,{sin,abs,PI}=Math,HOVER=2.4;
 export function bettaClips(root){
   root.updateMatrixWorld(true);
   const bones={};
@@ -40,6 +40,6 @@ export function bettaClips(root){
     clip('Shake',1,({u,r,nada,peito})=>{nada(.18,3);r.Body=[0,.12*sin(TAU*u*4),.25*sin(TAU*u*4)];peito(.4*sin(TAU*u*6))}),
     clip('Look_Around',3.6,({u,m,r,nada,peito})=>{boia(u,m);nada(.06,2);r.Body=[0,.55*sin(TAU*u),0];peito(.2*sin(TAU*u*4))}),
     clip('Stretch',2.4,({r,env,leque,peito,fins})=>{r.Body=[-.3*env,0,0];leque(.28*env);peito(.55*env);fins(-.15*env)}),
-    clip('Sleep',5,({u,m,r,leque,peito,fins})=>{m.y+=-.9+.05*sin(TAU*u);r.Body=[.08,0,.06*sin(TAU*u)];leque(-.22+.02*sin(TAU*u));peito(-.15+.05*sin(TAU*u*2));fins(.03*sin(TAU*u))})
+    clip('Sleep',5,({u,m,r,leque,peito,fins})=>{m.y+=.4-HOVER+.05*sin(TAU*u);r.Body=[.08,0,.06*sin(TAU*u)];leque(-.22+.02*sin(TAU*u));peito(-.15+.05*sin(TAU*u*2));fins(.03*sin(TAU*u))})
   ];
 }

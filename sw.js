@@ -1,5 +1,5 @@
 // Gerado por build-sw.py
-const CACHE='tecpets-5859de4cd3';
+const CACHE='tecpets-97b62ff859';
 const FILES=["./", "bee-anim.js", "bee.glb", "betta-anim.js", "betta.glb", "bond.js", "camo.js", "cat-anim.js", "cat-brain.js", "cat-meta.js", "cat_v5.glb", "cham-anim.js", "chameleon.glb", "clown-anim.js", "clownfish.glb", "cockatiel.glb", "config.js", "cores.js", "dog.glb", "egg.glb", "egg.js", "eggbase.glb", "eggopen.glb", "hamster.glb", "house.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "index.html", "manifest.webmanifest", "notify.js", "owl-anim.js", "owl.glb", "peng-anim.js", "penguin.glb", "pet-actor.js", "pet-life.js", "pony-anim.js", "pony.glb", "pwa.js", "rabbit.glb", "seal-anim.js", "seal.glb", "shop.js", "vendor/addons/environments/RoomEnvironment.js", "vendor/addons/loaders/GLTFLoader.js", "vendor/addons/utils/BufferGeometryUtils.js", "vendor/three.module.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('tecpets-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 // Animações do peixe-palhaço geradas em código. Ele flutua. Eixos do mundo: X = esquerda dele, Y = cima, Z = frente.
-const TAU=Math.PI*2,{sin,abs,PI}=Math,HOVER=1.1;
+const TAU=Math.PI*2,{sin,abs,PI}=Math,HOVER=2.4;
 export function clownClips(root){
   root.updateMatrixWorld(true);
   const bones={};
@@ -40,6 +40,6 @@ export function clownClips(root){
     clip('Shake',1,({u,r,nada,peito})=>{nada(.25,3);r.Body=[0,.14*sin(TAU*u*4),.3*sin(TAU*u*4)];peito(.4*sin(TAU*u*6))}),
     clip('Look_Around',3.2,({u,m,r,nada,peito})=>{boia(u,m);nada(.12,2);r.Body=[0,.6*sin(TAU*u),0];peito(.25*sin(TAU*u*4))}),
     clip('Stretch',2.2,({r,env,nada,leque,peito,fins})=>{nada(.05,1);r.Body=[-.28*env,0,0];leque(.16*env);peito(.5*env);fins(-.12*env)}),
-    clip('Sleep',5,({u,m,r,nada,peito,fins})=>{m.y+=-.95+.05*sin(TAU*u);nada(.04,1);r.Body=[.06,0,.1+.05*sin(TAU*u)];peito(-.15+.05*sin(TAU*u*2));fins(.03*sin(TAU*u))})
+    clip('Sleep',5,({u,m,r,nada,peito,fins})=>{m.y+=.15-HOVER+.05*sin(TAU*u);nada(.04,1);r.Body=[.06,0,.1+.05*sin(TAU*u)];peito(-.15+.05*sin(TAU*u*2));fins(.03*sin(TAU*u))})
   ];
 }
