@@ -94,6 +94,20 @@ export const ITEMS={
   t_pony_1:{c:'petisco',sp:'pony',qt:5,p:25,i:'🍀',n:'Trevo Quântico',d:'Pacote com 5. Dá alegria e carinho.'},
   y_pony_0:{c:'toy',sp:'pony',shape:'esfera',p:80,i:'🔵',n:'Bola magnética',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   y_pony_1:{c:'toy',sp:'pony',shape:'aneis',p:160,i:'🧲',n:'Ferraduras orbitais',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_spider_0:{c:'racao',sp:'spider',tier:'basica',qt:10,p:20,i:'🫐',n:'Amora de Fótons',d:'Pacote com 10. Enche a barriga.'},
+  r_spider_1:{c:'racao',sp:'spider',tier:'turbo',qt:10,p:35,i:'🔩',n:'Porca de Plasma',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_spider_2:{c:'racao',sp:'spider',tier:'premium',qt:10,p:60,i:'🌌',n:'Néctar Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_spider_0:{c:'petisco',sp:'spider',qt:5,p:25,i:'🍥',n:'Novelo Doce',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_spider_1:{c:'petisco',sp:'spider',qt:5,p:25,i:'💧',n:'Gota de Orvalho Iônico',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_spider_0:{c:'toy',sp:'spider',shape:'esfera',p:80,i:'🧶',n:'Novelo de luz',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_spider_1:{c:'toy',sp:'spider',shape:'aneis',p:160,i:'🕸️',n:'Teia holográfica',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  r_budgie_0:{c:'racao',sp:'budgie',tier:'basica',qt:10,p:20,i:'🌾',n:'Alpiste Fotônico',d:'Pacote com 10. Enche a barriga.'},
+  r_budgie_1:{c:'racao',sp:'budgie',tier:'turbo',qt:10,p:35,i:'🌻',n:'Girassol de Plasma',d:'Pacote com 10. Barriga cheia e mais energia.'},
+  r_budgie_2:{c:'racao',sp:'budgie',tier:'premium',qt:10,p:60,i:'🌌',n:'Mix Nebular',d:'Pacote com 10. Barriga cheia, alegria e carinho.'},
+  t_budgie_0:{c:'petisco',sp:'budgie',qt:5,p:25,i:'🍎',n:'Maçã de Néon',d:'Pacote com 5. Dá alegria e carinho.'},
+  t_budgie_1:{c:'petisco',sp:'budgie',qt:5,p:25,i:'🍯',n:'Bastão de Mel Iônico',d:'Pacote com 5. Dá alegria e carinho.'},
+  y_budgie_0:{c:'toy',sp:'budgie',shape:'esfera',p:80,i:'🔔',n:'Sino holográfico',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
+  y_budgie_1:{c:'toy',sp:'budgie',shape:'aneis',p:160,i:'⭕',n:'Poleiro orbital',d:'Brinquedo só deste pet. Aparece nas ações da sala.'},
   av:{c:'vacina',dias:7,p:40,i:'🛰️',n:'Antivírus Orbital',d:'Protege do bug de sistema por 7 dias.'},
   fe:{c:'vacina',dias:15,p:60,i:'🛡️',n:'Escudo Antiferrugem',d:'Protege das juntas rangendo por 15 dias.'},
   fw:{c:'vacina',dias:30,p:90,i:'💾',n:'Firmware Vital',d:'Protege da bateria viciada por 30 dias.'},
@@ -184,12 +198,13 @@ function back(id,b){
 // mede corpo, cabeça e olhos com o modelo parado e cria os pontos de encaixe
 function measure(actor){
   const R=actor.root,model=actor.o,f=actor.fit;R.updateMatrixWorld(true);
+  const costas=f.aranha?'Abdomen':'Body'; // na aranha, as peças das costas vão no abdômen
   const H=new THREE.Box3(),B=new THREE.Box3(),E=new THREE.Box3(),X=new THREE.Box3(),v=new THREE.Vector3();
   model.traverse(o=>{if(!o.isMesh)return;const n=o.name;
     if(n.includes('__')){const b=new THREE.Box3().setFromObject(o,true);if(/_HEAD__/.test(n))H.union(b);if(/_BODY__/.test(n))B.union(b);if(/_EYE/.test(n))E.union(b);if(/_(EAR|CREST)/.test(n))X.union(b)}
     else if(o.isSkinnedMesh){const{skinIndex:I,skinWeight:W,position:P}=o.geometry.attributes;
       for(let i=0;i<P.count;i++){let m=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,m))m=k;const bn=o.skeleton.bones[I.getComponent(i,m)].name;
-        const t=bn==='Head'?H:bn==='Body'?B:/anten|crest|muzzle|tuft|^ear_/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
+        const t=bn==='Head'?H:bn===costas?B:/anten|crest|muzzle|tuft|^ear_/i.test(bn)?X:null;if(t)t.expandByPoint(o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld))}}});
   const all=new THREE.Box3().setFromObject(model,true);if(H.isEmpty())H.copy(all);if(B.isEmpty())B.copy(all);
   const k=R.scale.x,size=b=>b.getSize(new THREE.Vector3()).divideScalar(k),mid=b=>b.getCenter(new THREE.Vector3());
   let head=null,body=null;model.traverse(o=>{if(!head&&/^([A-Z]+_)?HEAD$/i.test(o.name))head=o;if(!body&&/^([A-Z]+_)?(CHEST|BODY)$/i.test(o.name))body=o});
@@ -204,7 +219,7 @@ function measure(actor){
   const eyes=!E.isEmpty(),es=eyes?size(E):new THREE.Vector3(h.x*.6,h.y*.22,0),ec=eyes?mid(E):mid(H).setY(H.min.y+h.y*k*.52),front=eyes?E.max.z:H.max.z;
   f.eye={w:es.x,h:es.y,gap:h.x*.04};
   f.body=size(B);
-  f.hc=probe(head,c);f.ey=probe(head,new THREE.Vector3(ec.x,ec.y,front));f.bc=probe(body,mid(B));
+  f.hc=probe(head,c);f.ey=probe(head,new THREE.Vector3(ec.x,ec.y,front));f.bc=probe(f.aranha||body,mid(B));
 }
 // prende chapéu, roupa e o detalhe de menina/menino nos ossos, e guarda a cabeça para o bebê
 export function dress(actor,d){
@@ -232,6 +247,9 @@ export function dress(actor,d){
       top.copy(rel(new THREE.Vector3(c.x,hb.max.y-s.y*.02,c.z)));}
     const probe=(bone,p)=>{const g=new THREE.Object3D();g.position.copy(p);R.add(g);R.updateMatrixWorld(true);(bone||model).attach(g);return g};
     actor.fit={head,wc:bb.isEmpty()?0:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*.98/R.scale.x,w:Math.min(s.x,s.y*1.3)/R.scale.x,top:probe(head,top),neck:probe(body,neck),headScale:head?head.scale.x:1};
+    // aranha: não tem pescoço, então colar, cachecol e gravata contornam a cintura e o enfeite fica à vista em cima
+    const ab=model.getObjectByName('Abdomen');
+    if(ab&&model.getObjectByName('Leg_MidRear_Left')){const F=actor.fit,g=new THREE.Object3D();g.position.set(0,1.75,.02);g.rotation.x=-1.5;R.add(g);R.updateMatrixWorld(true);body.attach(g);F.neck.removeFromParent();F.neck=g;F.wc=2.05;F.aranha=ab}
   }
   if(!actor.fit.bc)measure(actor);
   const f=actor.fit,put=(anchor,o)=>{anchor.add(o);actor.acc.push(o)};
@@ -240,8 +258,10 @@ export function dress(actor,d){
   else if(worn.hat==='visor')put(f.ey,visor(f.eye));
   else if(worn.hat)fix(f.top,hat(worn.hat,f.w));
   else if(d.sex==='f'){const G=new THREE.Group();bow(G,0xff4fa8,f.w*.13);G.position.set(f.w*.3,-f.w*.02,f.w*.15);fix(f.top,G)}
-  if(['capa','mochila','traje','asas'].includes(worn.cloth)){put(f.bc,back(worn.cloth,f.body));if(worn.cloth==='traje'){const G=new THREE.Group(),r=(f.wc||f.w)*.3,t=add(G,new THREE.TorusGeometry(r,r*.2,10,32),M(0xeef1fb));t.rotation.x=Math.PI/2;put(f.neck,G)}}
-  else if(worn.cloth)fix(f.neck,cloth(worn.cloth,f.wc||f.w,d.name,!!f.wc));
+  if(['capa','mochila','traje','asas'].includes(worn.cloth)){const b=f.body.clone();if(f.aranha&&/mochila|asas/.test(worn.cloth))b.y*=.92;const c=back(worn.cloth,b);if(f.aranha&&worn.cloth==='asas')c.scale.setScalar(.8);put(f.bc,c);if(worn.cloth==='traje'){const G=new THREE.Group(),r=(f.wc||f.w)*.3,t=add(G,new THREE.TorusGeometry(r,r*.2,10,32),M(0xeef1fb));t.rotation.x=Math.PI/2;put(f.neck,G)}}
+  else if(worn.cloth){const G=cloth(worn.cloth,f.wc||f.w,d.name,!!f.wc),r=f.wc*.34;
+    if(f.aranha)for(const o of G.children)if(o.geometry.type!=='TorusGeometry'){o.position.set(0,-r*.1,r*1.35);o.rotation.x+=.95} // de pé, em cima da cintura
+    fix(f.neck,G)}
   else if(d.sex==='m'){const G=new THREE.Group();const n=f.wc||f.w;bow(G,0x2f6bff,n*.14);G.position.set(0,-n*.04,n*(f.wc?.42:.55));fix(f.neck,G)}
 }
 export const headSize=(actor,k)=>{const f=actor.fit;if(f?.head)f.head.scale.setScalar(f.headScale*k)};

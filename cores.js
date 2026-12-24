@@ -30,7 +30,7 @@ function arcoIris(m,fase,tom,luz){
   m.customProgramCacheKey=()=>'arco'+(luz?1:0);m.needsUpdate=true;
 }
 function semArco(m){if(!m.userData.forca)return;delete m.userData.forca;delete m.onBeforeCompile;delete m.customProgramCacheKey;m.needsUpdate=true}
-const PAPEL=[[/visor|screen|olho/i,null],[/cyan|emission|luz|wing/i,'luz'],[/yellow|gold|camo_y$/i,'det'],[/white|lightgray|camo_w$/i,'claro'],[/graphite|dark_metal|camo_(gr|dk)$/i,'escuro'],
+const PAPEL=[[/mat_(eye|beak|foot)_/i,null],[/marking_dark|wing_dark|tail_grey/i,'escuro'],[/body_main|body_light|cere_blue|deep_blue/i,'main'],[/visor|screen|olho|blue_optics/i,null],[/cyan|emission|luz|wing/i,'luz'],[/yellow|gold|camo_y$/i,'det'],[/white|lightgray|camo_w$/i,'claro'],[/graphite|dark_metal|black_(body|joint)|gray_armor|camo_(gr|dk)$/i,'escuro'],
   [/blue|orange|betta|red|green|purple|pink|camo_g[dl]?$/i,'main']];
 const papel=n=>(PAPEL.find(([r])=>r.test(n))||[])[1]||null;
 // modelos com textura de paleta: tom de origem pelo nome
