@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {nearestFree} from './house.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {AQUATICOS,E} from './camas.js';
 import {falta,marca} from './interacoes.js';
 // Objetos funcionais da casa. Para criar outro, basta mais uma entrada aqui (e a recarga em REGRAS, no interacoes.js).
@@ -8,6 +9,12 @@ import {falta,marca} from './interacoes.js';
 //  pode(especie): espécies compatíveis. jeito(life): texto e animação, só com clipes que o pet já tem
 //  efeito: necessidades por segundo de uso, só fora da recarga. junto: soma na amizade se terminar acompanhado
 const SOFA={x:-10.72,z:4.5,h:.87},TV={x:-2.02,z:.82};
+// controle remoto no tapete, virado para a TV (controle.glb, modelado no Blender)
+const CONTROLE={x:-3.8,z:3.8};
+let ligou=false,ligada=false,controle=null;
+function poeControle(house){controle=true;new GLTFLoader().load('controle.glb',({scene:g})=>{g.name='controle_tv';g.position.set(CONTROLE.x,.05,CONTROLE.z);g.scale.setScalar(.75);
+  g.rotation.y=Math.atan2(CONTROLE.x-TV.x,CONTROLE.z-TV.z); // a frente do modelo é -z
+  g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});house.group.add(g)},undefined,()=>{controle=null})}
 const olha=(x,z,p)=>({...p,yaw:Math.atan2(x-p.x,z-p.z)});
 export const CASA={
   sofa:{n:'Sofá',i:'🛋️',modelo:'sofa',comodo:'sala',d:'Descansa e recupera energia.',area:()=>[-10.9,4.5,2.1,4.3,1.75],sec:14,efeito:{energy:1.1,love:.25},junto:true,w:1.1,cd:100,tipo:['calma'],quer:s=>s.energy<80?1.5:.5,
@@ -40,11 +47,17 @@ export function impede(id,v){const o=CASA[id];
 export function usar(id,v){
   const o=CASA[id];if(!o.pode(v.kind))return null;const spot=vaga(id,v);if(!spot)return null;
   const j=o.jeito(v),ef=efeitoDe(id,v),s=v.s;let vale=false,t=0;
-  return {...j,casa:id,spot,sec:o.sec,quieto:id==='sofa',
+  const acao={...j,casa:id,spot,sec:o.sec,quieto:id==='sofa',
     onBegin(){vale=!falta(s,'casa_'+id);if(vale)marca(s,'casa_'+id);v.h.fx(id==='tv'?'note':'heart')},
     onTick(dt){t+=dt;if(vale)for(const k in ef)s[k]=Math.max(0,Math.min(100,s[k]+ef[k]*dt))},
     onEnd(){if(t<o.sec*.6)return;v.h.usou(id,o.n);
       if(o.junto){const c=v.h.others().find(q=>q.life.act?.casa===id&&q.life.act.phase==='do');if(c)v.h.laco(c,id==='sofa'?'descansa':'junto')}}}
+  if(id!=='tv'||ligada)return acao;
+  // TV desligada: o pet vai até o controle, aperta o botão e só então vai assistir
+  const dx=TV.x-CONTROLE.x,dz=TV.z-CONTROLE.z,d=Math.hypot(dx,dz),r=.45+v.a.k*.5;
+  return {casa:'tv',ligando:true,label:'ligando a TV',perform:v.kind==='cat'?'paw':'eat',sec:2.2,
+    spot:{...nearestFree(CONTROLE.x-dx/d*r,CONTROLE.z-dz/d*r),yaw:Math.atan2(dx,dz),id:spot.id},
+    onEnd(){ligou=true;v.h.fx('note');v.start({...acao,id:this.id,player:this.player})}};
 }
 // vontade própria: entra na decisão com o peso das necessidades, dos traços e do humor
 export const vontades=v=>Object.entries(CASA).filter(([id,o])=>o.pode(v.kind)&&!falta(v.s,'casa_'+id)).map(([id,o])=>['casa_'+id,o.w*o.quer(v.s)*(v.s.pref===id?1.7:1),o.cd,()=>usar(id,v),o.tipo]);
@@ -57,18 +70,38 @@ export function tocado(ray,enfeites,alvo){
 }
 // ----- a TV liga quando alguém está assistindo -----
 let tela=null;
+// TV zumbi: os dentes fazem parte da mesma malha das luzes laterais; devolve a malha sem eles
+function semDentes(g){const n=g.index?g.toNonIndexed():g.clone(),p=n.attributes.position,fica=[];
+  for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;
+    if(!(Math.abs(x)<.75&&y>.74&&y<1.15))fica.push(i,i+1,i+2)}
+  n.setIndex(fica);return n}
+// desenhos da TV: tv-1..4.webp, cada um com 12 quadros de 320x174 (mesma proporção da tela) (3 colunas x 4 linhas), QUADRO segundos cada
+const QUADRO=4,DURA=12*QUADRO
+const EPISODIOS=[],ep=i=>EPISODIOS[i]??=Object.assign(new Image(),{src:`tv-${i+1}.webp`});
+let canal=Math.random()*4|0;
 export function passoTV(house,residents,save,dt){
-  const on=residents.some(r=>r.life?.act?.casa==='tv'&&r.life.act.phase==='do');
-  if(!tela){if(!on)return;const c=document.createElement('canvas');c.width=160;c.height=84;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-    tela={x:c.getContext('2d'),t,n:0,m:new THREE.Mesh(new THREE.PlaneGeometry(3.12*E,1.62*E),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false}))};house.orig.tv.onde.add(tela.m)}
-  tela.m.visible=on;if(!on)return;
-  // a TV zumbi continua com a própria cara: a imagem só ilumina por cima
-  const z=save.mov?.tv==='mv_z_tv'&&save.inv.includes('mv_z_tv'),m=tela.m.material;m.opacity=z?.45:1;m.blending=z?THREE.AdditiveBlending:THREE.NormalBlending;tela.m.position.set(TV.x,(1.38+1.335)*E,TV.z+(z?.13:.075)*E);
-  const antes=tela.n;tela.n+=dt;if((antes*10|0)===(tela.n*10|0))return;
-  const x=tela.x,n=tela.n,g=x.createLinearGradient(0,0,0,84);g.addColorStop(0,'#2a2f7a');g.addColorStop(1,'#35c8d8');x.fillStyle=g;x.fillRect(0,0,160,84);
-  x.fillStyle='#fff3b0';for(let i=0;i<9;i++)x.fillRect((i*37+n*-14%160+320)%160,(i*23)%44+4,2,2);
-  x.fillStyle='#1f7a5a';x.fillRect(0,66,160,18);x.fillStyle='#2fa877';for(let i=0;i<6;i++)x.fillRect((i*32-n*30%32+192)%192-16,66,12,3);
-  const y=50-Math.abs(Math.sin(n*4))*22;x.fillStyle='#f5ad17';x.beginPath();x.arc(58,y,12,0,7);x.fill();x.fillStyle='#12162e';x.fillRect(51,y-5,15,8);x.fillStyle='#35f3ff';x.fillRect(53,y-3,4,4);x.fillRect(60,y-3,4,4);
-  const w=112+Math.sin(n*2)*16;x.fillStyle='#ff4f8b';x.beginPath();x.arc(w,54,6,0,7);x.fill();
+  const vendo=residents.some(r=>r.life?.act?.casa==='tv'&&!r.life.act.ligando&&r.life.act.phase==='do');
+  // ligada, a TV vai até o fim do desenho, mesmo que o pet saia antes
+  const on=vendo||ligou||!!(tela?.on&&tela.n<DURA);
+  ligou=false;ligada=on;
+  if(!controle)poeControle(house);
+  if(!tela){if(!on)return;const c=document.createElement('canvas');c.width=320;c.height=174;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+    tela={x:c.getContext('2d'),t,n:0,on:false,m:new THREE.Mesh(new THREE.PlaneGeometry(3.34*E,1.82*E),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false}))};house.orig.tv.onde.add(tela.m)}
+  tela.m.visible=on;
+  if(on&&!tela.on){canal=(canal+1)%4;tela.n=0;tela.q=-1} // ligou de novo: próximo desenho, do começo
+  tela.on=on;
+  const z=save.mov?.tv==='mv_z_tv'&&save.inv.includes('mv_z_tv');
+  // TV zumbi ligada: os olhos e os dentes saem para o desenho aparecer; desligada, voltam
+  const rosto=house.orig.tv.onde.getObjectByName?.('horror_tv_olhar');if(rosto)rosto.visible=!on;
+  const luzes=house.orig.tv.onde.getObjectByName?.('horror_tv__HR_Emissao');
+  if(luzes){luzes.userData.com??=luzes.geometry;luzes.userData.sem??=semDentes(luzes.userData.com);luzes.geometry=on?luzes.userData.sem:luzes.userData.com}
+  if(!on)return;
+  tela.m.position.set(TV.x,(1.38+(z?1.295:1.238))*E,TV.z+(z?.078:.075)*E);tela.m.scale.set(z?3.12/3.34:1,z?1.70/1.82:1,1); // cada tela tem seu tamanho
+  tela.n+=dt;
+  const im=ep(canal);if(!im.complete||!im.naturalWidth)return;
+  if(tela.n>=DURA){if(vendo){canal=(canal+1)%4;tela.n=0}return} // ainda assistindo: próximo desenho; senão desliga
+  const passo=tela.n*10|0;if(passo===tela.q)return;tela.q=passo;
+  const x=tela.x,q=tela.n/QUADRO|0,f=Math.min(1,(tela.n%QUADRO)/.6),quadro=i=>x.drawImage(im,(i%3)*320,(i/3|0)*174,320,174,0,0,320,174);
+  x.globalAlpha=1;quadro(f<1&&q>0?(q+11)%12:q);if(f<1){x.globalAlpha=f;quadro(q);x.globalAlpha=1} // troca suave
   tela.t.needsUpdate=true;
 }

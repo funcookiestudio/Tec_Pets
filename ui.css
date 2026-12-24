@@ -1,0 +1,60 @@
+/* pele da interface: peças geradas no Gemini (ui-p-*.webp), esticadas em 9 fatias */
+e-i{display:inline-block;width:1.6em;height:1.6em;vertical-align:-.45em;background:center/contain no-repeat;overflow:hidden;white-space:nowrap;text-indent:250%;line-height:1.6}
+
+/* painéis */
+#inter,#rotina,#miss,#mini,#lugar,#album{background:none;border:0 solid transparent;box-shadow:none;border-radius:0;border-image:url(ui-p-painel.webp) 64 fill / 22px / 0 stretch;padding:16px 16px;filter:drop-shadow(0 8px 18px #0009)}
+#shopLeft,#selPanel{background:none;border:0 solid transparent;border-radius:0;border-image:url(ui-p-painel.webp) 64 fill / 24px / 0 stretch}
+#shopCard{background:none;border:0 solid transparent;border-radius:0;border-image:url(ui-p-painel.webp) 64 fill / 18px / 0 stretch;padding:12px 14px}
+
+/* botão comum */
+button.chip,span.chip,.act,.nav,#mini .fim button,#lugar .fim button,#fotoBox .chip,#cert .chip{background:none!important;border:0 solid transparent!important;border-radius:0;border-image:url(ui-p-botao.webp) 40 fill / 11px / 0 stretch!important}
+#moedas,#linha,.bar{background:none;border:0 solid transparent;border-radius:0;border-image:url(ui-p-barra.webp) 52 fill / 14px / 0 stretch}
+.bar{padding:6px 9px}
+#linha{padding:6px 16px}
+
+/* ação principal e selecionado */
+.go,.camrow #interBtn,#rotBts .ouro,.mi>button,.diploma button,#mini .fim button:first-child:not(:last-child),#fotoSalva{background:none!important;border:0 solid transparent!important;border-radius:0;color:#2a1800!important;border-image:url(ui-p-ambar.webp) 40 fill / 11px / 0 stretch!important}
+.nav button.on,.camrow .on{background:none!important;color:#06222a!important;border-radius:0;border:0 solid transparent!important;border-image:url(ui-p-ciano.webp) 40 fill / 10px / 0 stretch!important}
+.nav{gap:2px;padding:6px}
+
+/* cartões */
+.pick,#interBts button,#shopGrid button,#rotBts button:not(.ouro),#lugarBts button,#lugarMeus button,#shopTabs button,#shopPets button,#shopKinds button,#petbar button,#inter .cab button,#rotina .cab button,#mini .cab button,#album .cab button,#miss .cab button,.mi,.ficha,.caixa,#interInfo{background:none;border:0 solid transparent;border-radius:0;border-image:url(ui-p-cartao.webp) 36 fill / 10px / 0 stretch}
+.ficha,.caixa,.mi,#interInfo{padding:10px 12px}
+.pick.on,#shopGrid button.on,#shopTabs button.on,#shopPets button.on,#shopKinds button.on,#petbar button.on,#lugarBts button.on,#lugar button.on,#miss .cab button.on{background:none;filter:drop-shadow(0 0 2px #35f3ff) drop-shadow(0 0 6px #35f3ff);border-color:transparent}
+#interBts button.sim,#rotBts .ok,.mi.ok{border-color:transparent;filter:drop-shadow(0 0 5px #39d98a)}
+
+/* atalhos laterais */
+.trilho button{background:none;border:0 solid transparent;border-radius:0;border-image:url(ui-p-atalho.webp) 48 fill / 13px / 0 stretch;padding:5px 2px}
+.trilho .novo{background:none!important;border-color:transparent!important;filter:drop-shadow(0 0 3px #ffd75a) drop-shadow(0 0 8px #ffb21a)}
+#rotBtn.novo,#missBtn.novo{color:#fff}
+button:not(:disabled):active{transform:scale(.95)}
+
+/* efeitos de recompensa (vfx.js) */
+#vfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.premio{position:fixed;left:50%;top:max(96px,env(safe-area-inset-top));translate:-50% 0;z-index:39;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(92vw,420px);padding:10px 22px 10px 14px;pointer-events:none;color:#2a1800;border:0 solid transparent;border-image:url(ui-p-ambar.webp) 40 fill / 14px / 0 stretch;filter:drop-shadow(0 8px 16px #000a);animation:premio .45s cubic-bezier(.2,1.8,.4,1) both}
+.premio img{width:52px;height:52px;animation:premio-i .7s ease-in-out infinite alternate}
+.premio b{display:block;font-size:19px;line-height:1.15;font-weight:900}.premio small{display:block;font-size:12.5px;font-weight:700}
+.premio.sai{opacity:0;transform:translateY(-16px);transition:.3s}
+@keyframes premio{from{scale:.3;opacity:0}}@keyframes premio-i{to{transform:rotate(9deg) scale(1.1)}}
+@media(orientation:landscape) and (max-height:520px){.premio{top:52px;padding:6px 18px 6px 10px}.premio img{width:40px;height:40px}.premio b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.premio,.premio img{animation:none}}
+body:has(.premio) #msg{top:36%}
+
+/* ajustes de tamanho e encaixe */
+.trilho button{border-image-width:8px;border-width:0;padding:5px 3px 6px;width:64px}
+.trilho small{white-space:nowrap;font-size:10px}
+.trilho span e-i{width:1.45em;height:1.45em}
+@media(min-width:900px) and (min-height:600px){.trilho{zoom:1.35}.bottom{zoom:1.25}.top{zoom:1.2}.premio{top:120px}}
+@media(orientation:portrait){.premio{top:150px}}
+body:has(.premio) #msg{top:40%}
+#missBtn.novo,#rotBtn.novo,#missBtn.novo small,#rotBtn.novo small{color:#fff!important}
+@media(orientation:landscape) and (max-height:520px){.premio{left:36%}body:has(.premio) #msg{top:auto;bottom:74px;left:36%}}
+
+/* loja e escolha do pet: conteúdo dentro da moldura */
+#shopLeft{padding:18px 16px!important}
+.trilho small{font-size:11px}
+@media(orientation:landscape){#shopTop{flex-direction:row!important;justify-content:flex-end!important}}
+@media(orientation:landscape) and (max-height:520px){#shopGrid{min-height:0;flex:1}#shopGrid button{padding:4px 2px}.premio{max-width:310px}}
+@media(orientation:portrait){#selPanel .pick{min-height:52px!important;padding:3px 2px!important}#selPanel #picks{gap:4px!important}}
+#shopTabs button[style*="background"],#shopPets button[style*="background"],#shopKinds button[style*="background"]{filter:drop-shadow(0 0 2px #35f3ff) drop-shadow(0 0 6px #35f3ff)}
+@media(orientation:landscape) and (max-height:520px){#shopLeft{padding:22px 16px!important}#msg{left:36%!important;max-width:46%}}

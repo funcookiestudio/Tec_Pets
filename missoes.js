@@ -84,7 +84,7 @@ export function criaMissoes({save,store,hud,say,beep,abriu,podeFalar}){
     if(h+aba===antes)return;antes=h+aba;const y=$('missCorpo').scrollTop;$('missCorpo').innerHTML=h;$('missCorpo').scrollTop=y;
     const n1=r.hoje.filter(x=>!x.pago&&x.tem>=def(x).meta).length,n2=CONQUISTAS.filter(q=>r.ok[q.id]&&!r.pago[q.id]).length;$('missHoje').textContent='🎯 Hoje'+(n1?` (${n1})`:'');$('missConq').textContent='🏆 Conquistas'+(n2?` (${n2})`:'');$('missHoje').classList.toggle('on',aba==='hoje');$('missConq').classList.toggle('on',aba!=='hoje');
   }
-  function botao(){const b=$('missBtn');if(!save()){b.hidden=true;return}b.hidden=false;const n=prontas(save()),t=n?` ${n}`:'';if($('missN').textContent!==t)$('missN').textContent=t;b.classList.toggle('novo',n>0)}
+  function botao(){const b=$('missBtn');if(!save()){b.hidden=true;return}b.hidden=false;b.dataset.pronto=1;const n=prontas(save()),t=n?` ${n}`:'';if($('missN').textContent!==t)$('missN').textContent=t;b.classList.toggle('novo',n>0)}
   function avisa(){if(!fila.length||!podeFalar())return;const [i,t]=fila.shift();say(`${i} ${t}`,3200);beep(740,3)}
   return {abre,get aberto(){return aberto()},desenha,
     conta(ev){if(!save())return;for(const q of conta(save(),ev))fila.push(['🎯','Missão pronta: '+q.n]);antes=''},

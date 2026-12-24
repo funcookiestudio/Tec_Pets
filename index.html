@@ -215,6 +215,7 @@ body:has(#room:not([hidden])) div:has(>#install){flex-direction:row!important;to
 @media(orientation:landscape){body:has(#room:not([hidden])) div:has(>#install){top:58px!important;left:auto;right:max(8px,env(safe-area-inset-right))!important;transform:none}}
 body.aberto div:has(>#install),body.limpo div:has(>#install),body.jogando div:has(>#install),body:has(#shop:not([hidden])) div:has(>#install){visibility:hidden}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 <section id="sel" class="scr" hidden>
@@ -268,6 +269,8 @@ body.aberto div:has(>#install),body.limpo div:has(>#install),body.jogando div:ha
 <div id="load">Carregando os pets...</div>
 <script src="config.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="module" src="ui.js"></script>
+<script type="module" src="vfx.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

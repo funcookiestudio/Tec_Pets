@@ -63,5 +63,5 @@ export function letreiro(scene,on){
     x.font='900 150px system-ui,sans-serif';x.lineJoin='round';x.shadowColor='#b455ff';x.shadowBlur=34;x.strokeStyle='#b455ff';x.lineWidth=12;x.strokeText('NARABRAS',512,100,980);x.shadowBlur=0;x.fillStyle='#fff3d6';x.fillText('NARABRAS',512,100,980);
     x.font='700 44px system-ui,sans-serif';x.fillStyle='#b9ff5a';x.fillText('móveis do outro mundo',512,214);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;placa=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false}));placa.position.set(0,3.95,-2.2);scene.add(placa)}
-  placa.visible=on;
+  placa.visible=on&&innerHeight>520&&innerWidth>innerHeight; // em tela apertada o título do painel já diz o nome
 }
