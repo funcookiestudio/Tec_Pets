@@ -2,6 +2,7 @@ import {AQUATICOS} from './camas.js';
 import {SPOTS,ROOMS,GATO,roomAt,nearestFree} from './house.js';
 import {gosto,animo} from './tracos.js';
 import {aprendidos} from './interacoes.js';
+import {vontades} from './casa.js';
 import {stageOf} from './egg.js';
 import {HABITOS,fazHabito,curiosidade,lugar} from './habitos.js';
 // Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
@@ -212,6 +213,7 @@ export class Life{
     // ----- vida própria: hábitos da espécie, objetos da casa, cochilos e os outros pets -----
     for(const x of HABITOS[this.kind]||[])add('h_'+x.id,x.w,x.cd,()=>fazHabito(this,x),x.tipo);
     add('objeto',1.6,25,()=>{const c=curiosidade(this);return {...c,perform:'look',sec:rnd(4,7)}});
+    for(const [id,w,cd,faz,tipo] of vontades(this))add(id,w,cd,faz,tipo);
     add('cochilo',s.energy<75?1.3:.3,90,()=>({label:'cochilando no tapete',spot:lugar('tapete',this),perform:'sleep',sec:rnd(12,20),quieto:true}));
     const sei=aprendidos(s);if(sei.length)add('truque',.8,120,()=>{const q=pick(sei);return {label:'mostrando que sabe '+q.n.toLowerCase(),spot:lugar('tutor',this),perform:q.faz,sec:q.sec,whole:q.whole}});
     add('sozinho',.35,120,()=>this.afasta());
@@ -244,7 +246,7 @@ export class Life{
     while(list.length){
       let r=Math.random()*list.reduce((n,x)=>n+x.w,0),i=list.findIndex(x=>(r-=x.w)<=0);if(i<0)i=list.length-1;
       const [x]=list.splice(i,1),m=x.make();if(!m)continue;
-      if(x.id!=='sleep'&&!m.data&&this.ocupado(m.spot)){const q=nearestFree(m.spot.x+rnd(-2,2),m.spot.z+rnd(-2,2));if(this.ocupado(q))continue;m.spot={...m.spot,x:q.x,z:q.z}}
+      if(x.id!=='sleep'&&!m.data&&!m.casa&&this.ocupado(m.spot)){const q=nearestFree(m.spot.x+rnd(-2,2),m.spot.z+rnd(-2,2));if(this.ocupado(q))continue;m.spot={...m.spot,x:q.x,z:q.z}}
       this.cool[x.id]=this.time+x.cd;this.ultimos.push(x.id);if(this.ultimos.length>4)this.ultimos.shift();
       m.auto=x.id;return this.start(m);
     }

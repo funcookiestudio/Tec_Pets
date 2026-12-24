@@ -4,6 +4,7 @@ export const REGRAS={
   conversar:{love:5,recarga:60},objeto:{fun:6,recarga:60},foto:{love:4,recarga:120},esconde:{fun:22,love:4,energy:-8,recarga:120},
   ajuste:{clean:8,love:3,recarga:600},pedir:{love:4,fun:4,recarga:90},
   junta:{recarga:60},
+  casa_sofa:{recarga:240},casa_tv:{recarga:240},casa_planta:{recarga:180}, // objetos funcionais: efeitos em casa.js
   treino:{certo:25,errado:12,energy:-5,fun:3,recarga:45,minEnergia:20}
 };
 // recargas ficam no save (d.ult), para recarregar a página não repetir ganhos

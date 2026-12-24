@@ -247,6 +247,7 @@ import {Life,TRAITS} from './pet-life.js';
 import {garanteTracos,nomeTraco,TRACOS,humor,HUMOR} from './tracos.js';
 import {HABITOS,objetos,esconderijos} from './habitos.js';
 import {garanteIds,laco,nivel,nivelDe,acontece,NIVEL,MOMENTO} from './lacos.js';
+import {CASA,usar,impede,resumo,tocado,passoTV} from './casa.js';
 import {criaRotina} from './rotina.js';
 import {trabalho} from './empregos.js';
 import {JOGOS,premia,contas,PREMIOS} from './minijogos.js';
@@ -546,6 +547,7 @@ function makeHooks(r){
     enfeites:()=>save.inv.filter(id=>AT[id]&&!/tapete|luzes/.test(id)).map(id=>{const l=LUGARES[save.aq?.[id]];return {id,n:ITEMS[id].n,i:ITEMS[id].i,x:l?l.x:AT[id][0],z:l?l.z:AT[id][1]}}),
     bolaLivre:()=>ballT<=0&&jogo?.id!=='bola'&&ball.visible&&!residents.some(o=>o.life?.act?.carry||o.life?.has('esconde')||o.life?.act?.id==='play'),
     chuta:a=>{const g=a.yaw+(Math.random()-.5)*1.2,q=nearestFree(ball.position.x+Math.sin(g)*3,ball.position.z+Math.cos(g)*3);ballT=2.2;ballFrom.copy(ball.position);ballTo.set(q.x,.35,q.z)},
+    usou:(id,n)=>{(d.usou??={})[id]=(d.usou[id]||0)+1;if(d.usou[id]===1){remember(d,'Usou pela primeira vez: '+n.toLowerCase());drawAlbum()}store()},
     player:playerSpot,camas:()=>camasDe(r),others:()=>residents.filter(o=>o!==r&&o.life).map(o=>({actor:o.actor,life:o.life,nome:o.d.name,d:o.d})),nivel:o=>nivel(save,d,o.d),laco:(o,tipo)=>vivemos(d,o.d,tipo),
     bowl:()=>d.bowl,
     eat:()=>!!d.bowl,
@@ -852,10 +854,10 @@ function opcoes(){
   const bola=ball.visible&&m.h.bolaLivre()?'':'Bola em uso';
   return [['pet','💙','Carinho',z||ocup('pet')],['conversar','💬','Conversar',z||ocup('conversar')||cd('conversar')],['petisco','🍬','Petisco',z||(pet?ocup(pet):'Sem petisco'),pet?'×'+save.pantry[pet]:''],['chamar','📣','Chamar',z],
     ['v_jogos','🕹️','Minijogos',z],['esconde','🙈','Esconder a bola',z||ocup('esconde')||cansa||cd('esconde')||bola],['brush','🪥','Escovar',z||ocup('brush')],['foto','📷','Foto',ocup('foto')],
-    ['v_treinar','🎓','Treinar',z,d.lv>=0?`${truques(d.type).filter(t=>sabe(d,t.id)).length}/3`:''],['v_saude','🩺','Saúde','',d.sick?'⚠️ Olhar':''],['v_amigos','💞','Amizades',residents.length<2?'Só com 2 pets':''],['v_objetos','🔎','Mostrar algo',z]];
+    ['v_treinar','🎓','Treinar',z,d.lv>=0?`${truques(d.type).filter(t=>sabe(d,t.id)).length}/3`:''],['v_saude','🩺','Saúde','',d.sick?'⚠️ Olhar':''],['v_amigos','💞','Amizades',residents.length<2?'Só com 2 pets':''],['v_objetos','🏠','Usar a casa',z]];
 }
 const escapa=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function abreInter(v){interV=v??'';interS='';if(!life||v===null){$('inter').hidden=true;return}abreMovel(null);rotina.abre(null);if(v==='objetos')interObj=objetos(life);$('inter').hidden=false;desenhaInter()}
+function abreInter(v){interV=v??'';interS='';if(!life||v===null){$('inter').hidden=true;return}abreMovel(null);rotina.abre(null);if(v==='objetos')interObj=objetos(life).filter(o=>!/^(tv|sofa|planta|aliena)$/.test(o.k));$('inter').hidden=false;$('interBts').scrollTop=0;desenhaInter()}
 function desenhaInter(){
   if(!P||$('inter').hidden)return;const d=P,L=[];let info='',tres=false;
   if(interV==='')for(const [id,i,n,nao,tag] of opcoes())L.push({id,i,n,nao,tag});
@@ -868,17 +870,19 @@ function desenhaInter(){
   else if(interV==='amigos'){tres=true;const c=falta(d,'junta');info='A amizade cresce quando fazem coisas juntos. Toque em um pet para chamar os dois para brincar.';
     for(const r of residents)if(r.d!==d){const l=laco(save,d,r.d),n=nivelDe(l.p),x=NIVEL[n+1],q=r.life;info+=`<br>${PETS[r.d.type].i} <b>${escapa(r.d.name)}</b>: ${NIVEL[n].i} ${NIVEL[n].n}${l.ult&&MOMENTO[l.ult[0]]?` · ${MOMENTO[l.ult[0]][1]}`:''}`;
       L.push({id:'a_'+r.d.id,i:PETS[r.d.type].i,n:escapa(r.d.name),p:x?(l.p-NIVEL[n].em)/(x.em-NIVEL[n].em)*100:100,tag:NIVEL[n].i+' '+NIVEL[n].n,nao:life.act?.sleeping?'Dormindo':q.act?.sleeping?'Está dormindo':life.has('junta')?'Já vai...':c?seg(c):!q.livre?'Ocupado agora':d.energy<12?'Cansado':''})}}
-  else if(interV==='objetos'){tres=true;const c=falta(d,'objeto');info=c?'Ele já se distraiu bastante; pode olhar, mas a diversão volta em '+seg(c)+'.':'O que você quer mostrar para '+d.name+'?';for(const o of interObj)L.push({id:'o_'+o.k,i:o.i,n:o.n,nao:life.has('objeto')?'Já vai...':''})}
+  else if(interV==='objetos'){tres=true;const c=falta(d,'objeto');info=`Escolha o que ${escapa(d.name)} vai usar, ou algo para ele olhar.`;
+    for(const [k,o] of Object.entries(CASA)){const z=life.act?.sleeping?'Dormindo':life.has('casa_'+k)?'Já vai...':impede(k,life)||(falta(d,'casa_'+k)?seg(falta(d,'casa_'+k)):'');L.push({id:'c_'+k,i:o.i,n:o.n,nao:z,tag:resumo(k,life),compra:z===o.falta&&!!o.falta})}
+    for(const o of interObj)L.push({id:'o_'+o.k,i:o.i,n:o.n,nao:life.has('objeto')?'Já vai...':'',tag:c?'👀 Olhar':'👀 Olhar 🎾+6'})}
   else if(interV==='saude'){tres=true;const dias=v=>Math.ceil(((d.vac?.[v]||0)-Date.now())/864e5),pc=NEEDS.map(([k,i])=>i+' '+Math.round(d[k])+'%').join('  ');
     info=`<b>${d.sick?SICK[d.sick]:'✅ Tudo funcionando'}</b><br>Humor: ${hum(d)}<br>${pc}<br>`+['av','fe','fw'].map(v=>`${ITEMS[v].i} ${ITEMS[v].n}: ${dias(v)>0?dias(v)+' dia(s)':'<b>vencido</b>'}`).join('<br>');
     const rn=life.act?.sleeping?'Dormindo':life.has('reparar')?'Já vai...':d.sick?(save.coins<ITEMS.kit.p?`Custa ${ITEMS.kit.p} 🪙`:''):falta(d,'ajuste')?seg(falta(d,'ajuste')):'';L.push({id:'reparar',i:'🔧',n:d.sick?'Consertar':'Ajustar',nao:rn,tag:d.sick?ITEMS.kit.p+' 🪙':''},{id:'vacinas',i:'💉',n:'Vacinas',nao:''})}
-  const nome=interV?{amigos:'💞 Amizades',jogos:'🕹️ Minijogos',treinar:'🎓 Treinar',objetos:'🔎 Mostrar algo',saude:'🩺 Saúde'}[interV]+' · ':PETS[d.type].i+' ';
+  const nome=interV?{amigos:'💞 Amizades',jogos:'🕹️ Minijogos',treinar:'🎓 Treinar',objetos:'🏠 Usar a casa',saude:'🩺 Saúde'}[interV]+' · ':PETS[d.type].i+' ';
   const s=JSON.stringify([d.name,interV,info,L,hum(d)]);if(s===interS)return;interS=s;
   $('interNome').textContent=nome+d.name+(interV?'':' · '+hum(d));$('interVolta').className=interV?'':'some';$('interInfo').innerHTML=info;
   const K=$('interBts');K.className=tres?'tres':'';const y=K.scrollTop;K.textContent='';
   for(const o of L){const b=document.createElement('button');b.className=(o.nao?'nao ':'')+(o.ok?'sim':'');b.dataset.id=o.id;
     b.innerHTML=`<span>${o.i}</span>${o.n}<small>${o.nao||o.tag||''}</small>${o.p!=null?`<i><b style="width:${o.p}%"></b></i>`:''}`;
-    b.onclick=()=>o.nao?say(`${o.n}: ${o.nao}`):interage(o.id);K.append(b)}
+    b.onclick=()=>o.compra?(abreInter(null),openShop('deco')):o.nao?say(`${o.n}: ${o.nao}`):interage(o.id);K.append(b)}
   K.scrollTop=y;
 }
 $('interBtn').onclick=()=>$('inter').hidden?abreInter(''):abreInter(null);$('interFim').onclick=()=>abreInter(null);$('interVolta').onclick=()=>abreInter('');
@@ -904,6 +908,7 @@ function interage(id){
     // se o amigo se mexeu enquanto este esperava a vez, recalcula o lugar
     onStart(){const n=m.dupla('brinca',o);if(n)this.spot=n.spot;ini()},onEnd(){marca(d,'junta');f();fim()}})}
   if(id.startsWith('j_'))return comecaJogo(id.slice(2));
+  if(id.startsWith('c_')){const k=id.slice(2),q=impede(k,m)?null:usar(k,m);if(!q)return say('Agora não deu, tente de novo');follow=true;return pede({...q,id:'casa_'+k})}
   if(id.startsWith('o_')){const o=interObj.find(o=>'o_'+o.k===id),q=o?.faz();if(!q)return;const f=q.onEnd;return pede({...q,id:'objeto',onEnd(){if(ganha(d,'objeto'))m.h.fx('heart');fim()}})}
   if(id.startsWith('t_')){const t=truques(d.type).find(t=>'t_'+t.id===id);sabe(d,t.id)?pede({id:'treino',label:'fazendo o truque: '+t.n.toLowerCase(),spot:juntoDele(),perform:t.faz,sec:t.sec,whole:t.whole,onEnd:()=>{if(ganha(d,'pedir'))m.h.fx('heart');fim()}}):treina(d,m,t,pede,fim)}
 }
@@ -1035,6 +1040,8 @@ function tocaMovel(){
     box.min.set(m.x-m.w/2,0,m.z-m.d/2);box.max.set(m.x+m.w/2,m.h+(cheio?1.3:.1),m.z+m.d/2);
     if(ray.ray.intersectBox(box,p)&&p.distanceTo(cam.position)<dist){dist=p.distanceTo(cam.position);
       melhor=m.l.length<2?m.l[0]:p.x<m.x?m.l[0]:m.l[1]}}
+  // sofá, TV e planta: abre o que dá para fazer com eles
+  {const c=tocado(ray.ray,residents[0]?.life.h.enfeites()||[]);if(c&&c.d<dist){abreMovel(null);rotina.abre(null);follow=true;abreInter('objetos');beep(660);return true}}
   if(melhor){abreInter(null);rotina.abre(null);abreMovel(melhor);mostraLugar(melhor);beep(660)}
   return !!melhor;
 }
@@ -1090,7 +1097,7 @@ function update(dt){
     else if(ball.position.y>.35&&ballT<=0)ball.position.y=Math.max(.35,ball.position.y-dt*5);
     house.kib.visible=residents.some(r=>r.d.bowl);
     if(follow){viewX=actor.x;viewZ=actor.z}
-    camX+=(clampX(viewX)-camX)*Math.min(1,dt*3);camZ+=(clampZ(viewZ)-camZ)*Math.min(1,dt*3);house.update(camZ,dt);passoMoveis(dt);
+    camX+=(clampX(viewX)-camX)*Math.min(1,dt*3);camZ+=(clampZ(viewZ)-camZ)*Math.min(1,dt*3);house.update(camZ,dt);passoMoveis(dt);passoTV(house,residents,save,dt);
     zoom+=((follow&&!life.act?.phase?.startsWith('go')?.82:1)-zoom)*Math.min(1,dt*1.5);
     sun.position.set(5,18,9);sun.target.position.set(0,0,0);
     light(life.sleeping&&viewRoom()==='quarto');
