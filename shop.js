@@ -1,6 +1,6 @@
 import {decoBlocks} from './house.js';
 import * as THREE from 'three';
-import {CORES,umEm} from './cores.js';
+import {CORES,NIVEIS,chance} from './cores.js';
 // Petshop: tudo por moedas do jogo. Itens com "lv" não têm preço: só o vínculo libera.
 export const ITEMS={
   r_dog_0:{c:'racao',sp:'dog',tier:'basica',qt:10,p:20,i:'🦴',n:'Croquete de Íons',d:'Pacote com 10. Enche a barriga.'},
@@ -124,7 +124,7 @@ export const ITEMS={
   planta:{d:'Um toque de verde.', c:'deco',n:'Planta',i:'🪴',p:80}, lampada:{d:'Luz aconchegante.', c:'deco',n:'Luminária',i:'💡',p:100}, tapete:{d:'Tapete em forma de estrela.', c:'deco',n:'Tapete estrela',i:'⭐',p:120},
   quadro:{d:'Lembrança na parede.', c:'deco',n:'Quadro de patinha',i:'🖼️',p:90}, luzes:{d:'Luzinhas coloridas.', c:'deco',n:'Varal de luzes',i:'✨',p:140}
 };
-for(const[k,v]of Object.entries(CORES))ITEMS['cor_'+k]={c:'cor',cor:k,p:v.main?120:0,i:v.i,n:v.n,raro:v.raro,d:v.raro?`${v.arco?'A mais rara de todas':'Cor rara'}: não está à venda. Só nasce de ovo, ${umEm(k)}.`:'Pintura completa: corpo, detalhes e luzes.'};
+for(const[k,v]of Object.entries(CORES))ITEMS['cor_'+k]={c:'cor',cor:k,p:v.main?120:0,i:v.i,n:v.n,raro:v.raro,nivel:v.nivel,...(v.so?{sp:v.so}:{}),d:v.raro?`${v.arco?'A mais rara de todas':(v.so?'Exclusiva desta espécie. ':'')+'Variante '+NIVEIS[v.nivel][2]}: não está à venda. Só nasce de ovo, por sorte: ${chance(k)}.`:'Pintura completa: corpo, detalhes e luzes.'};
 export const TABS=[['racao','🍖 Rações'],['petisco','🍬 Petiscos'],['vacina','💉 Vacinas'],['toy','🧸 Brinquedos'],['hat','🎩 Cabeça'],['cloth','👕 Roupas'],['cor','🎨 Cores'],['deco','🪴 Enfeites']];
 export const SICK={av:'🐞 Bug de sistema',fe:'🔩 Juntas rangendo',fw:'🔋 Bateria viciada'};
 const M=(c,e)=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...(e?{emissive:c,emissiveIntensity:e}:{})});
