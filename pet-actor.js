@@ -40,6 +40,7 @@ const MOVE={
  spider:{walk:['Walk',1.3],run:['Run',3]},
  pony:{walk:['Walk',1.7],run:['Run',4]},
  owl:{walk:['Walk',.9],run:['Run',3]},
+ seahorse:{walk:['Walk',1.2],run:['Run',2.8]},
  clownfish:{walk:['Walk',1.5],run:['Run',3.2]},
  betta:{walk:['Walk',1.3],run:['Run',3]}
 };
@@ -55,6 +56,7 @@ const ACT={
  spider:{eat:['Eat'],play:['Dance','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Dance'],greet:['Wave'],ask:['Wave','Dance'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Dance'],hide:['Idle']},
  pony:{eat:['Eat'],play:['Run','Rear','Happy'],bath:['Shake'],brush:['Stretch','Nod'],love:['Happy','Nod'],greet:['Wave','Nod'],ask:['Nod','Wave'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Rear'],hide:['Idle']},
  owl:{eat:['Eat'],play:['Run','Fly','Happy'],bath:['Shake'],brush:['Stretch'],love:['Happy','Tilt'],greet:['Wave'],ask:['Tilt','Wave'],sit:['Idle'],look:['Look_Around','Tilt'],stretch:['Stretch'],jump:['Fly'],sing:['Tilt'],hide:['Idle']},
+ seahorse:{eat:['Eat'],play:['Happy','Bounce'],bath:['Shake'],brush:['Stretch','Nod'],love:['Bounce','Nod'],greet:['Nod','Bounce'],ask:['Nod'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Bounce'],hide:['Idle']},
  clownfish:{eat:['Eat'],play:['Run','Wiggle','Happy'],bath:['Shake','Wiggle'],brush:['Stretch'],love:['Happy','Wiggle'],greet:['Wave'],ask:['Wave','Wiggle'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Wiggle'],hide:['Idle']},
  betta:{eat:['Eat'],play:['Run','Flare','Happy'],bath:['Shake','Flare'],brush:['Stretch'],love:['Happy','Flare'],greet:['Wave'],ask:['Wave','Flare'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flare'],hide:['Idle']},
  seal:{eat:['Eat'],play:['Run','Clap','Happy'],bath:['Shake','Clap'],brush:['Stretch'],love:['Happy','Clap'],greet:['Wave'],ask:['Wave','Clap'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Clap'],hide:['Idle']}

@@ -14,6 +14,7 @@ export const TRAITS={
  spider:{jeito:'Dançarina',obey:.7,love:1,fun:1.2,quirk:['explore',3],idle:['look','sit','stretch','sing']},
  pony:{jeito:'Leal',obey:.85,love:1.1,fun:1.2,quirk:['explore',2.5],idle:['look','sit','stretch']},
  owl:{jeito:'Sábia',obey:.85,love:1,fun:.9,quirk:['explore',2.5],idle:['look','sit','stretch']},
+ seahorse:{jeito:'Sereno',obey:.75,love:1.1,fun:.9,quirk:['explore',2.5],idle:['look','sit','stretch']},
  clownfish:{jeito:'Palhaço',obey:.6,love:1.1,fun:1.3,quirk:['explore',3],idle:['look','stretch','sit']},
  betta:{jeito:'Vaidoso',obey:.6,love:1,fun:1.1,food:.8,quirk:['explore',2.5],idle:['look','stretch','sit']},
  seal:{jeito:'Manhosa',obey:.7,love:1.3,fun:1,food:1.3,quirk:['explore',2],idle:['sit','look','stretch']}
@@ -75,7 +76,7 @@ export class Life{
     return explore;
   }
   special(spot){const g={dog:['fazendo festa só pra você','love'],cat:['amassando pãozinho pra você','knead'],rabbit:['pulando de alegria','jump'],
-      hamster:['dividindo a comida com você','eat'],cockatiel:['cantando a música de vocês','sing'],bee:['fazendo a dança da abelha','play'],chameleon:['enrolando a cauda pra você','hide'],penguin:['batendo as asinhas pra você','play'],seal:['batendo palminhas pra você','play'],pony:['empinando pra você','play'],spider:['dançando pra você','sing'],budgie:['cantando pra você','sing'],owl:['abrindo as asas pra você','play'],clownfish:['rebolando pra você','play'],betta:['abrindo a cauda em leque pra você','play']}[this.kind];
+      hamster:['dividindo a comida com você','eat'],cockatiel:['cantando a música de vocês','sing'],bee:['fazendo a dança da abelha','play'],chameleon:['enrolando a cauda pra você','hide'],penguin:['batendo as asinhas pra você','play'],seal:['batendo palminhas pra você','play'],pony:['empinando pra você','play'],spider:['dançando pra você','sing'],budgie:['cantando pra você','sing'],seahorse:['fazendo piruetas pra você','play'],owl:['abrindo as asas pra você','play'],clownfish:['rebolando pra você','play'],betta:['abrindo a cauda em leque pra você','play']}[this.kind];
     return {label:g[0],spot,perform:g[1],sec:7,onBegin:()=>this.h.fx('heart')}}
   decide(){
     const s=this.s,t=this.t,list=[];

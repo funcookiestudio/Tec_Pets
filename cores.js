@@ -37,6 +37,7 @@ export const CORES={
   ex_budgie:{raro:.005,nivel:'lendario',so:'budgie',n:'Mutação Rainbow',i:'🎨',main:0x2f7df2,det:0xffe43c,claro:0xffe43c,escuro:0x25304a,luz:0x6ff3ff,fin:'polido'},
   ex_spider:{raro:.005,nivel:'lendario',so:'spider',n:'Viúva Rubi',i:'❤️',main:0xe0142e,det:0xff5a4a,claro:0x4a4552,escuro:0x0b0a10,luz:0xff3048,fin:'polido'},
   ex_pony:{raro:.005,nivel:'lendario',so:'pony',n:'Algodão-Doce',i:'🍭',main:0xff8fcb,det:0x8fe3ff,claro:0xfff7fd,escuro:0x7a5aa8,luz:0xffc2f0,fin:'polido'},
+  ex_seahorse:{raro:.005,nivel:'lendario',so:'seahorse',n:'Recife Encantado',i:'🪸',main:0xff6f61,det:0x2fd6c4,claro:0xfff0e6,escuro:0x123b5e,luz:0x5ffbe6,fin:'polido'},
   antimateria:{raro:.0015,nivel:'mitico',n:'Antimatéria',i:'⚫',main:0x6a2bb8,det:0xff2fd0,claro:0x3a364c,escuro:0x0c0b13,luz:0x19e0ff,fin:'polido'},
   celestial:{raro:.0004,nivel:'divino',n:'Celestial',i:'🌟',main:0xf2a200,det:0xffd766,claro:0xffffff,escuro:0x4aa8f5,luz:0x45e0ff,fin:'perola'}
 };
