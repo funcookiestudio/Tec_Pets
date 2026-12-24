@@ -1,9 +1,10 @@
-import {SPOTS,ROOMS,roomAt,nearestFree} from './house.js';
+import {SPOTS,ROOMS,GATO,roomAt,nearestFree} from './house.js';
 // Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=v=>Math.max(0,Math.min(100,v));
 export const TRAITS={
  dog:{jeito:'Carente e obediente',obey:.95,love:1.5,fun:1.2,quirk:['fetch',3],idle:['sit','look','jump']},
- cat:{jeito:'Independente',obey:.4,love:.6,fun:.8,quirk:['groom',3],idle:['sit','lie','groom','stretch','knead','look','curl','hunt']},
+ cat:{jeito:'Independente',obey:.4,love:.6,fun:.8,quirk:['groom',3],idle:['sit','lie','groom','stretch','knead','look','curl','hunt'],
+  nomes:{sit:'sentado',lie:'deitado',groom:'se lambendo',stretch:'se espreguiçando',knead:'amassando pãozinho',look:'olhando em volta',curl:'enroladinho',hunt:'caçando algo invisível'}},
  rabbit:{jeito:'Curioso',obey:.7,love:1,fun:1.1,quirk:['explore',4],idle:['sit','look','jump']},
  hamster:{jeito:'Guloso',obey:.75,love:.9,fun:1,food:1.5,quirk:['stash',3],idle:['sit','look','jump']},
  cockatiel:{jeito:'Tagarela',obey:.75,love:1.2,fun:1.1,quirk:['sing',4],idle:['sit','look','sing']},
@@ -38,7 +39,7 @@ export class Life{
     if(this.queue.length>=2)this.queue.pop();
     this.queue.push(mine);
     // o que ele fazia sozinho é encerrado com calma, sem corte
-    if(c&&!c.player&&c.phase==='do'&&!c.sleeping)c.left=Math.min(c.left,1.2);
+    if(c&&!c.player&&c.phase==='do'&&!c.sleeping){if(c.whole)this.a.hurry();else c.left=Math.min(c.left,1.2)}
     return 'queued';
   }
   start(act){
@@ -47,7 +48,7 @@ export class Life{
     }
     this.act={sec:6,...act,phase:'go',left:act.sec??6};
     // cada pet usa um canto da cama, para não dormirem um dentro do outro
-    if(this.act.sleeping&&this.off)this.act.spot={...act.spot,x:act.spot.x+this.off};this.ask=null;this.exit=null;this.label=act.label;
+    if(this.act.sleeping&&!act.spot.caminha){const i=this.vaga||0;this.act.spot={...act.spot,x:act.spot.x+(i%2?1.02:-1.02),z:act.spot.z-(i>1?2.2:0)}}this.ask=null;this.exit=null;this.label=act.label;
     this.act.onStart?.();
     const sp=this.act.spot,to=sp.from||sp;this.a.go(to.x,to.z);this.t0=this.time;
   }
@@ -60,15 +61,54 @@ export class Life{
   here(dx=0){return {...nearestFree(this.a.x+dx,this.a.z+rnd(-1,1)),yaw:0}}
   randomSpot(room){return {...nearestFree(ROOMS[room].x+rnd(-4,4),ROOMS[room].z+rnd(-3,3)),yaw:rnd(-1,1)}}
   eat(){return {label:'comendo',spot:SPOTS.pote,perform:'eat',sec:5,onBegin:()=>{if(!this.h.eat()){this.start(this.beg('food'))}},onEnd:()=>this.h.ate()}}
-  sleep(forced){return {label:'dormindo',spot:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
+  // pet pequeno prefere a caminha, se estiver vazia; os outros dormem na cama
+  sleep(forced){const cheia=this.h.others().some(o=>[o.life.act,o.life.exit?.next].some(a=>a?.spot?.caminha));
+    return {label:'dormindo',spot:this.mini&&!cheia?SPOTS.caminha:SPOTS.cama,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
   bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),
     onTick:dt=>{this.s.clean=clamp(this.s.clean+dt*8)},onEnd:()=>{this.bond(3);this.h.say('Limpinho!')}}}
   beg(need){const spot={food:{...SPOTS.pote},fun:{...SPOTS.bola},clean:{x:3.8,z:-4.5,yaw:0},love:this.here()}[need];
     return {label:'pedindo atenção',spot,perform:'ask',sec:22,ask:ASK[need],need}}
   sulk(){return {label:'emburrado',spot:SPOTS.canto,perform:'sulk',sec:12,ask:'😒'}}
+  // ----- só do gato: móveis, caixa, manha e os outros pets -----
+  // sai de um ponto livre em frente ao móvel, na distância que o tamanho dele pede
+  movel(id){const g=GATO[id],k=this.a.k,d=id==='caixa'?.5+k:Math.max(.62,1.45*k),v=id==='torre'||id==='caixa'||id==='mesa'?g.front+d:0;
+    const out=g.dx?{x:g.front+d*g.dx,z:g.z}:{x:g.x,z:v},yaw=Math.atan2(g.x-out.x,g.z-out.z);return {g:{x:g.x,z:g.z,h:g.h,out},spot:{...out,yaw}}}
+  manha(id){
+    const me=(label,perform,extra)=>({label,perform,whole:true,sec:40,...extra}),q=this.h.player(),perto=()=>({...nearestFree(q.x+rnd(-1.5,1.5),q.z),yaw:0}),aqui=()=>({x:this.a.x,z:this.a.z,yaw:0}),s=this.s;
+    const joy=(f,l=0)=>()=>{s.fun=clamp(s.fun+f);s.love=clamp(s.love+l)};
+    switch(id){
+      case 'arranhar':{const m=this.movel('torre');return {label:'afiando as garras',spot:m.spot,data:m.g,perform:'scratch',sec:9,onEnd:joy(5)}}
+      case 'torre':{const m=this.movel('torre');return me('no alto da torre','tower',{spot:m.spot,data:m.g,onEnd:joy(6)})}
+      case 'mesa':{const m=this.movel('mesa');return me('em cima da mesa (de novo!)','furniture',{spot:m.spot,data:m.g,onEnd:joy(4)})}
+      case 'sofa':{const m=this.movel('sofa');return me('dono do sofá','furniture',{spot:m.spot,data:m.g,onEnd:joy(4)})}
+      case 'caixa':{const m=this.movel('caixa');return me('dentro da caixa','box',{spot:m.spot,data:m.g,onEnd:joy(6)})}
+      case 'rocar':return me('se esfregando em você','rub',{spot:perto(),onBegin:()=>this.h.fx('heart'),onEnd:joy(0,4)});
+      case 'barriga':return me('mostrando a barriga pra você','belly',{spot:perto(),onBegin:()=>this.h.fx('heart'),onEnd:joy(0,4)});
+      case 'pertinho':return me('sentado pertinho de você','near',{spot:perto(),onEnd:joy(0,3)});
+      case 'patinha':return me('te cutucando com a patinha','paw',{spot:perto(),onEnd:joy(0,2)});
+      case 'louco':return me('correndo feito doido','crazy',{spot:aqui(),onEnd:joy(8)});
+      case 'bravo':return me('cansou de carinho','angry',{spot:aqui(),ask:'😾'});
+      case 'duvida':return me('sem entender nada','confused',{spot:aqui(),ask:'❓'});
+    }
+    // com outro pet
+    const outros=this.h.others().filter(o=>o.life.livre&&Math.hypot(o.actor.x-this.a.x,o.actor.z-this.a.z)<16);if(!outros.length)return null;
+    const o=pick(outros),d=Math.hypot(this.a.x-o.actor.x,this.a.z-o.actor.z)||1,p=nearestFree(o.actor.x+(this.a.x-o.actor.x)/d*2.5,o.actor.z+(this.a.z-o.actor.z)/d*2.5),
+      gap=.95+(this.a.k+o.actor.k)*.92,[label,perform,host]={amizade:['cheirando '+o.nome,'friend','greet'],pega:['brincando de pega com '+o.nome,'tag','play'],implicar:['implicando com '+o.nome,'tease','look'],timido:['com medinho de '+o.nome,'shy','look']}[id];
+    return me(label,perform,{spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},data:{who:o.actor,gap},
+      onStart:()=>o.life.recebe(this,'look',14),onBegin:()=>o.life.recebe(this,host,10),onEnd:joy(id==='implicar'||id==='timido'?1:6)});
+  }
+  // o outro pet para o que faz por conta própria e olha para quem chegou
+  get livre(){const c=this.act;return !this.exit&&!this.queue.length&&!(c&&(c.player||c.hopped||c.sleeping||c.whole||c.hop))}
+  recebe(quem,perform,sec){if(!this.livre)return;const a=this.a;
+    this.start({label:'com '+quem.h.who(),spot:{x:a.x,z:a.z,yaw:Math.atan2(quem.a.x-a.x,quem.a.z-a.z)},perform,sec})}
+  // carinho demais cansa o gato; com vínculo alto ele aguenta mais
+  carinho(){if(this.kind!=='cat')return false;this.pats=(this.pats||[]).filter(t=>this.time-t<9);this.pats.push(this.time);
+    if(this.pats.length<=6+this.s.bond*.06||this.has('bravo'))return false;
+    this.pats=[];this.queue=this.queue.filter(q=>q.id!=='pet');if(this.act?.id==='pet')this.act=null;
+    this.request({id:'bravo',...this.manha('bravo')});this.h.say(this.h.who()+': chega de carinho!');return true}
   quirk(q){
     const explore={label:'explorando',spot:this.randomSpot(pick(Object.keys(ROOMS))),perform:'look',sec:rnd(2,5)};
-    if(q==='groom')return {label:'se lambendo',spot:this.here(rnd(-2,2)),perform:'groom',sec:9,onEnd:()=>{this.s.clean=clamp(this.s.clean+6)}};
+    if(q==='groom')return {label:'se lambendo',spot:this.here(rnd(-2,2)),perform:'groom',whole:true,sec:20,onEnd:()=>{this.s.clean=clamp(this.s.clean+6)}};
     if(q==='sing')return {label:'cantando',spot:this.here(rnd(-2,2)),perform:'sing',sec:5,onBegin:()=>this.h.fx('note')};
     if(q==='stash')return {label:'pegando comida',spot:SPOTS.pote,perform:'eat',sec:2,onEnd:()=>this.start({label:'escondendo comida',spot:SPOTS.esconderijo,perform:'hide',sec:4})};
     if(q==='fetch')return {label:'buscando a bola',spot:{x:this.h.ball.position.x,z:this.h.ball.position.z-.7,yaw:0},perform:'greet',sec:.6,onEnd:()=>{
@@ -96,14 +136,19 @@ export class Life{
     // o que o vínculo libera
     const near=()=>{const q=this.h.player();return {...nearestFree(q.x+rnd(-1.5,1.5),q.z),yaw:0}};
     if(!s.lv)add('shy',4,10,()=>({label:'observando de longe',spot:{...nearestFree(this.a.x+rnd(-4,4),this.a.z-3),yaw:0},perform:'look',sec:7}));
+    if(this.kind==='cat'){const m=(id,w,cd)=>add(id,w,cd,()=>this.manha(id)),lv=s.lv||0;
+      m('arranhar',1.3,45);m('torre',1.1,80);m('mesa',.7,110);m('sofa',.8,110);m('caixa',1.2,80);m('louco',s.energy>40?.6:0,120);
+      m('rocar',lv>=1?1.2:0,60);m('pertinho',lv>=1?1:0,70);m('patinha',s.love<70?1.6:.4,60);m('barriga',lv>=2?.9:0,100);
+      if(this.h.others().some(o=>o.life.livre)){m('amizade',1.6,40);m('pega',s.energy>40?1.1:0,70);m('implicar',lv>=3?.4:.8,90);m('timido',lv>=2?.2:.6,100)}
+    }
     if(s.lv>=3){
       add('snuggle',s.energy<80?2.5:.8,60,()=>({label:'cochilando pertinho de você',spot:near(),perform:'sleep',sec:14}));
       add('gift',1.5,120,()=>({label:'trazendo um presente',spot:near(),carry:true,perform:'ask',sec:10,ask:'🎁',need:'love'}));
     }
     if(s.lv>=4)add('special',2,90,()=>this.special(near()));
-    add('rest',2.5,8,()=>({label:'descansando',spot:this.here(rnd(-2,2)),perform:pick(t.idle),sec:rnd(5,10)}));
+    add('rest',2.5,8,()=>{const p=pick(t.idle);return {label:t.nomes?.[p]||'descansando',spot:this.here(rnd(-2,2)),perform:p,...(this.kind==='cat'?{whole:true,sec:30}:{sec:rnd(5,10)})}});
     let r=Math.random()*list.reduce((n,x)=>n+x.w,0);
-    for(const x of list)if((r-=x.w)<=0){this.cool[x.id]=this.time+x.cd;return this.start(x.make())}
+    for(const x of list)if((r-=x.w)<=0){this.cool[x.id]=this.time+x.cd;const m=x.make();if(m)return this.start(m);break}
     this.wait=2;
   }
   bond(v){this.s.bond=clamp(this.s.bond+v)}
@@ -113,7 +158,7 @@ export class Life{
     if(this.act?.sleeping)return this.h.say('Está dormindo...');
     const wait=this.queue.find(q=>q.id==='call');if(wait){wait.spot={x,z,yaw:0};return}
     if(this.has('call')){if(this.act?.id==='call'&&this.act.phase==='go')this.start({...this.act,spot:{x,z,yaw:0}});return}
-    if(!this.obeys()){this.h.say(this.h.who()+' fingiu que não ouviu');return}
+    if(!this.obeys()){this.h.say(this.h.who()+' fingiu que não ouviu');if(this.kind==='cat'&&this.livre&&Math.random()<.6)this.start(this.manha(Math.random()<.5?'duvida':'bravo'));return}
     if(this.request({id:'call',label:'atendendo você',spot:{x,z,yaw:0},perform:'greet',sec:4})==='queued')this.h.say(this.h.who()+' já vai!');
   }
   satisfy(need){if(this.act?.need===need){this.bond(5);this.h.fx('heart')}}
@@ -139,11 +184,11 @@ export class Life{
       this.lift=Math.sin(Math.PI*c.k)*1.5+(c.spot.h||0)*c.k;
       if(c.k>=1){c.hopped=true;c.phase='face';c.f=0;a.face(c.spot.yaw)}
     }else if(c.phase==='face'){
-      if(a.arrived||(c.f+=dt)>3){c.phase='do';if(c.spot.h&&!c.hop)this.lift=c.spot.h;a.perform(c.perform);if(c.ask)this.ask=c.ask;c.onBegin?.()}
+      if(a.arrived||(c.f+=dt)>3){c.phase='do';if(c.spot.h&&!c.hop)this.lift=c.spot.h;a.perform(c.perform,c.data,c.whole);if(c.ask)this.ask=c.ask;c.onBegin?.()}
     }else{
       c.onTick?.(dt);if(this.act!==c)return;
       if(c.sleeping){if(this.s.energy>=98){this.h.say(this.h.who()+' acordou');this.finish()}}
-      else if((c.left-=dt)<=0)this.finish();
+      else if((c.left-=dt)<=0||c.whole&&a.arrived&&c.left<c.sec-.1)this.finish();
     }
   }
   get sleeping(){return !!(this.act?.sleeping&&this.act.phase==='do')}

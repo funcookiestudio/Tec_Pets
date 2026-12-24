@@ -6,7 +6,7 @@ const LAYERS={ // camadas permitidas por tipo de base
   stand:['S01','S04','S05','S06','S07','S08','S09','S10','S11','S12'],
   sit:['S01','S04','S05','S06','S07','S09','S12'],
   lie:['S01','S04','S05','S06','S09'],
-  walk:['S01','S04','S05','S06'],
+  walk:['S01','S02','S03','S04','S05','S06'],
   run:['S02','S04','S05'],
   sleep:['S01','S13']
 };

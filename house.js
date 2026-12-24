@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 // Casa 2x2 com profundidade: quarto e banheiro ao fundo, sala e cozinha na frente.
 export const ROOMS={
  quarto:{n:'Quarto',i:'🛏️',x:-6,z:-5,floor:0x3a2f68,wall:0x4b3d86},
@@ -9,13 +10,14 @@ export const ROOMS={
 export const roomAt=(x,z)=>x<0?(z<0?'quarto':'sala'):(z<0?'banho':'cozinha');
 export const LIMIT={x:11.3,z0:-9.3,z1:9.3};
 export const SPOTS={
- cama:{x:-8,z:-6,yaw:.4,h:.75,from:{x:-5,z:-5}},
+ cama:{x:-9,z:-5.65,yaw:0,h:1.39,from:{x:-8.4,z:-3.7}}, // em cima da manta; sobe pelos pés da cama
+ caminha:{x:-4.4,z:-8.95,yaw:0,h:.53,from:{x:-4.4,z:-7.3},caminha:true}, // só cabe um pet pequeno por vez
  pote:{x:7,z:4.6,yaw:0},
  banheira:{x:7.5,z:-6.3,yaw:0,h:.45,from:{x:4.4,z:-5.4}},
  bola:{x:-5,z:5.5,yaw:0},
  tapete:{x:-6,z:5,yaw:0},
  esconderijo:{x:10.3,z:8.4,yaw:2.4},
- canto:{x:-10.4,z:-1.6,yaw:-2.3}
+ canto:{x:-8.9,z:-1.2,yaw:-2.3}
 };
 
 // ---- navegação: grade + A* ----
@@ -24,8 +26,37 @@ const cx=x=>Math.max(0,Math.min(W-1,Math.floor((x+12)/C))),cz=z=>Math.max(0,Math
 const px=i=>-12+(i+.5)*C,pz=j=>-10+(j+.5)*C;
 function block(x,z,w,d,pad=.55){for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(Math.abs(px(i)-x)<w/2+pad&&Math.abs(pz(j)-z)<d/2+pad)blocked[j*W+i]=1}
 // enfeites sólidos entram e saem do mapa de caminhos conforme o que o jogador tem
-let base=null;
-export function decoBlocks(list){base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of list)block(x,z,w,d,.4)}
+let base=null,decoList=[],gatoList=[];
+const remap=()=>{base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of[...decoList,...gatoList])block(x,z,w,d,.4)};
+export function decoBlocks(list){decoList=list;remap()}
+// lugares do gato: x,z = onde ele fica; h = altura; dx,dz = lado por onde chega
+export const GATO={
+  torre:{x:-.95,z:7.8,h:1.7,front:-1.75,dx:-1,dz:0},
+  caixa:{x:-2.4,z:-2.7,h:0,front:-1.85,dx:0,dz:1},
+  mesa:{x:-7,z:2.95,h:.74,front:3.57,dx:0,dz:1},
+  sofa:{x:-10.55,z:5.3,h:.92,front:-9.99,dx:1,dz:0}
+};
+// torre de escalar com arranhador e caixa: só existem na casa de quem tem gato
+export function catProps(group,on){
+  gatoList=on?[[-.9,7.8,1.5,1.6],[-2.4,-2.7,1.7,1.7]]:[];remap();
+  let G=group.getObjectByName('gato');if(G){G.visible=on;return}if(!on)return;
+  G=new THREE.Group();G.name='gato';group.add(G);
+  const S=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,roughness:.7,emissive:e?c:0,emissiveIntensity:e});
+  const b=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;G.add(o);return o};
+  const dark=S(0x2a3358),lilas=S(0x6a5bd0),fofo=S(0xff8fc0),luz=S(0x35f3ff,1.2),sisal=S(0xd9b27a),corda=S(0xb98f55);
+  // a torre é montada olhando para +z e girada para a sala
+  const T={x:0,z:0,front:.8},casa=G,torre=new THREE.Group();torre.position.set(GATO.torre.x,0,GATO.torre.z);torre.rotation.y=-Math.PI/2;casa.add(torre);G=torre;
+  b(1.7,.12,1.6,dark,T.x,.06,T.z+.05);
+  b(.95,1.5,.14,sisal,T.x,.85,T.front-.07);for(let i=0;i<9;i++)b(.99,.05,.18,corda,T.x,.24+i*.15,T.front-.07);
+  for(const x of[-.62,.62]){b(.14,1.55,.14,dark,T.x+x,.85,T.z-.55);b(.05,1.2,.05,luz,T.x+x,.85,T.z-.47)}
+  b(1.6,.14,1.5,lilas,T.x,1.6,T.z+.05);b(1.4,.05,1.3,fofo,T.x,1.68,T.z+.05);
+  for(const x of[-.8,.8])b(.08,.26,1.5,dark,T.x+x,1.68,T.z+.05);b(1.68,.26,.08,dark,T.x,1.68,T.z-.7);b(1.6,.04,.04,luz,T.x,1.6,T.front-.02);
+  G=casa;
+  const C=GATO.caixa,pap=S(0xc58d4e),fita=S(0xf5ad17,.25),abas=S(0xa87339);
+  b(1.7,.05,1.7,pap,C.x,.04,C.z);
+  for(const s of[-1,1]){b(1.7,.42,.06,pap,C.x,.25,C.z+s*.85);b(.06,.42,1.7,pap,C.x+s*.85,.25,C.z);b(.3,.43,.07,fita,C.x,.25,C.z+s*.851);
+    const a=b(.06,.5,1.6,abas,C.x+s*1.02,.3,C.z);a.rotation.z=-s*.9}
+}
 export const isFree=(x,z)=>Math.abs(x)<=LIMIT.x&&z>=LIMIT.z0&&z<=LIMIT.z1&&!blocked[cz(z)*W+cx(x)];
 export function nearestFree(x,z){
   if(isFree(x,z))return {x,z};
@@ -77,9 +108,9 @@ export function buildHouse(scene){
   for(const [z0,z1] of [[-10,-6.8],[-3.2,3.2],[6.8,10]]){bx(.3,1.6,z1-z0,0xd9dcef,0,.8,(z0+z1)/2,mid);block(0,(z0+z1)/2,.3,z1-z0,.45)}
   for(const [x,z] of [[-8,0],[-4,0],[4,0],[8,0],[0,-6.8],[0,-3.2],[0,3.2],[0,6.8]])mid.add(cy(.22,.22,x?4.2:1.9,0xf5ad17,x,x?2.1:.95,z));
   // ---- quarto ----
-  bx(4.4,.7,3.4,0x6a4fc4,-9,.35,-7.4);bx(4.2,.35,3.2,0xe8eaf6,-9,.8,-7.4);bx(4.4,2.4,.4,0x4a3a80,-9,1.2,-9.3);bx(1.6,.4,1,0xf5ad17,-10,1.15,-8.4);block(-9,-7.4,4.4,3.4);
-  solid(1.4,1.3,1.3,0x4a3a80,-5.9,-9);cy(.35,.55,.8,0,-5.9,1.75,-9,glow(0xffd98a));
-  solid(3,5.4,1.5,0x8a5a2b,-2,-9);bx(.08,4.6,.05,0x3a2410,-2,2.7,-8.23);
+  // cama de casal, mesa de cabeceira, guarda-roupa e caminha pet vêm do quarto.glb
+  const E=.74,[camaP,criadoP,roupaP,caminhaP]=[[-9,-7.2],[-6.05,-9.2],[-1.75,-9.05],[-4.4,-9]];
+  block(...camaP,6*E,7*E);block(...criadoP,1.5*E,1.5*E);block(...roupaP,4*E,2*E);block(...caminhaP,2.5*E,2*E,.4);
   const rg=add(new THREE.CircleGeometry(2.3,32),mat(0xc86fb0),-5,.04,-3.6);rg.rotation.x=-Math.PI/2;
   for(let i=0;i<22;i++)add(new THREE.OctahedronGeometry(.09),glow(0xfff2b0),-11+Math.random()*10,3+Math.random()*3.6,-9.95);
   // ---- banheiro ----
@@ -93,10 +124,9 @@ export function buildHouse(scene){
   solid(1.4,1,1.4,0xf2f6ff,10.8,-2);bx(1.4,1.6,.5,0xdde4f5,10.8,1.6,-1.3);
   for(let y=1.2;y<6.8;y+=1.2)bx(12,.05,.05,0x8fe0f0,6,y,-9.98);
   // ---- sala ----
-  bx(1.8,1,5,0x46579f,-11,.5,4.5);bx(.6,2.6,5,0x5268b8,-11.6,1.3,4.5);for(const z of [1.9,7.1])bx(2,1.7,.55,0x5268b8,-11,.85,z);block(-11,4.5,2,5.6);
-  solid(2.4,.9,1.6,0x8a5a2b,-7,3);
-  solid(.8,4.6,2.6,0x6b4226,-.7,1.7);for(let y=1;y<4;y+=1.1)for(let i=0;i<4;i++)bx(.2,.7,.35,[0x35f3ff,0xff4f8b,0xf5ad17,0xdde4f5][(i+y|0)%4],-1.15,y+.3,.9+i*.5);
-  block(-10.6,8.8,1.2,1.2);cy(.5,.7,.5,0x8890b0,-10.6,.25,8.8);cy(.1,.1,4,0x8890b0,-10.6,2.2,8.8);cy(.5,.9,1,0,-10.6,4.4,8.8,glow(0xf5ad17));
+  // móveis modelados no Blender (moveis.glb, 1 unidade = 1 stud): sofá, mesa de centro, rack com TV e luminária
+  const [sofaP,mesaP,rackP,lampP]=[[-10.92,4.5],[-7,3],[-2.02,.82],[-10.7,8.6]];
+  block(...sofaP,2.5*E,5.5*E);block(...mesaP,3*E,1.54*E);block(...rackP,5*E,1.5*E);block(...lampP,.7,.7);
   const rug=add(new THREE.CircleGeometry(2.8,40),mat(0x2f8f9e),-5.5,.04,5.5);rug.rotation.x=-Math.PI/2;
   // ---- cozinha ----
   solid(2.6,6,1.8,0xdde4f5,10.4,1.3);bx(.12,1.6,.15,0x333a55,9.6,4,2.25);bx(2.62,.08,1.82,0x333a55,10.4,3.2,1.3);
@@ -112,6 +142,20 @@ export function buildHouse(scene){
   // móveis da frente encostados na divisa: também abaixam para mostrar os fundos
   const front=new THREE.Group();H.add(front);
   for(const o of [...H.children])if(o.isMesh&&o!==ball&&o.geometry.type!=='PlaneGeometry'&&o.position.z>-.5&&o.position.z<3.6&&Math.abs(o.position.x)<12)front.add(o);
+  // o sofá e a luminária ficam no grupo fixo; mesa e rack abaixam junto com a divisa quando a câmera olha os fundos
+  const sala=new THREE.Group();H.add(sala);
+  // a luz do jogo é mais forte que a do estúdio: compensa as cores para a madeira e o cinza não lavarem
+  const TOM={MAT_MadeiraClara:0xb98a62,MAT_MadeiraQuente:0xc07f48,MAT_CinzaClaro:0xa8a2a6,MAT_Estofado:0x8f888d,MAT_EstofadoFrio:0x8a8792,MAT_PortaClara:0xae9c8c,MAT_Cupula:0xe0c593,MAT_Tecido:0xc2bec4,MAT_Manta:0x2b6596};
+  const carrega=(arq,lista)=>new GLTFLoader().load(arq,({scene:g})=>{
+    const feitos=new Set();
+    g.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(feitos.has(m))return;feitos.add(m);
+      m.side=THREE.FrontSide;if(TOM[m.name])m.color.set(TOM[m.name]);
+      if(m.name==='MAT_Cupula'){m.emissive.set(0xffc878);m.emissiveIntensity=.35}
+      if(m.name==='MAT_Ciano'){m.color.set(0x0a5f6b);m.emissive.set(0x18dcf0);m.emissiveIntensity=1}});
+    for(const [n,onde,[x,z],y=0,giro=0] of lista){const o=g.getObjectByName(n+'_Raiz');o.position.set(x,y,z);o.rotation.set(0,giro,0);o.scale.setScalar(E);onde.add(o)}
+  },undefined,e=>console.warn('móveis não carregaram',arq,e));
+  carrega('moveis.glb',[['Sofa_2Lugares',sala,sofaP,0,Math.PI/2],['Luminaria_Chao',sala,lampP],['Mesa_Centro',front,mesaP],['Rack_TV',front,rackP],['Televisao',front,rackP,1.36*E]]);
+  carrega('quarto.glb',[['Cama_Casal',sala,camaP],['Mesa_Cabeceira',sala,criadoP],['Guarda_Roupa',sala,roupaP],['Caminha_Pet',sala,caminhaP]]);
   return {group:H,ball,kib,kibM,mid,
     // z do foco da câmera
     update(z,dt){const back=z<-.5,k=Math.min(1,dt*5);mid.scale.y+=((back?.12:1)-mid.scale.y)*k;front.scale.y+=((back?.25:1)-front.scale.y)*k}};

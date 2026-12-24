@@ -1,28 +1,40 @@
 import * as THREE from 'three';
 import {CatPet,PRIO} from './cat-brain.js';
-import {findPath} from './house.js';
+import {findPath,isFree,nearestFree} from './house.js';
 // Duas formas de mover um pet com a mesma interface: go, face, perform, idle, update, arrived, x, z.
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=a=>a[Math.random()*a.length|0];
 const CATSEQ={eat:'comer',sleep:'sono',play:'brincar',bath:'banho',brush:'escovar',love:'carinho',greet:'oi',ask:'miar',sulk:'deitar',hide:'farejar',
-  sit:'sentar',lie:'deitar',groom:'limpar',stretch:'espreguicar',knead:'amassar',look:'observar',curl:'enrolar',hunt:'cacar',jump:'pular'};
+  sit:'sentar',lie:'deitar',groom:'limpar',stretch:'espreguicar',knead:'amassar',look:'observar',curl:'enrolar',hunt:'cacar',jump:'pular',
+  rub:'rocar',belly:'barriga',paw:'patinha',near:'pertinho',angry:'bravo',confused:'duvida',crazy:'louco',
+  scratch:'arranhar',tower:'torre',furniture:'movel',box:'caixa',friend:'amizade',tag:'pega',tease:'implicar',shy:'timido'};
 // Cada ator tem um grupo "root" com a escala do pet; o modelo anda em coordenadas locais (mundo / escala).
 export class CatActor{
   constructor(model,animations){
     this.root=new THREE.Group();this.root.add(model);this.k=1;
     this.cat=new CatPet(model,animations,{autonomy:false,area:{x:0,z:0,rx:1e4,rz:1e4}});this.o=model;this.what=null;
+    // pontos de passeio curtos, em linha reta e sem móveis no caminho
+    this.cat.randomPoint=(min=1)=>{const p=model.position,k=this.k;
+      for(let i=0;i<40;i++){const a=Math.random()*6.283,r=min+Math.random()*3/k,q={x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r};let ok=true;
+        for(let t=.1;t<=1&&ok;t+=.1)ok=isFree((p.x+(q.x-p.x)*t)*k,(p.z+(q.z-p.z)*t)*k);if(ok)return q}
+      const n=nearestFree(this.x,this.z);return {x:n.x/k,z:n.z/k}};
   }
   setScale(k){const x=this.x,z=this.z;this.k=k;this.root.scale.setScalar(k);this.place(x,z)}
-  get x(){return this.o.position.x*this.k} get z(){return this.o.position.z*this.k} get yaw(){return this.cat.heading}
+  get x(){return this.o.position.x*this.k} get z(){return this.o.position.z*this.k} get yaw(){return this.cat.heading} get y(){return this.o.position.y*this.k}
   place(x,z){this.o.position.x=x/this.k;this.o.position.z=z/this.k}
   lift(y){this.root.position.y=y}
   go(x,z){const path=findPath(this,{x,z});let far=0,p=this;for(const q of path){far+=Math.hypot(q.x-p.x,q.z-p.z);p=q}
-    this.what=null;
-    this.cat.do('ir',[this.cat.stand(),...path.map(q=>({t:'move',to:{x:q.x/this.k,z:q.z/this.k},gait:far>3?'run':'follow',stop:.45,timeout:30}))],PRIO.player)}
+    this.what=null;const gait=far>3?'run':far/this.k>1.6||Math.random()<.4?'follow':['walk','curious','sneak'][Math.random()*3|0];
+    this.cat.do('ir',[this.cat.stand(),...path.map(q=>({t:'move',to:{x:q.x/this.k,z:q.z/this.k},gait,stop:.45,timeout:30}))],PRIO.player)}
   get arrived(){return !this.cat.busy}
   face(yaw){this.what=null;const o=this.o.position;this.cat.do('virar',[this.cat.stand(),{t:'face',x:o.x+Math.sin(yaw)*9,z:o.z+Math.cos(yaw)*9}],PRIO.player)}
-  perform(act){this.what=act;this.cat.run(CATSEQ[act]||'observar',PRIO.player)}
+  // dados do lugar ou do outro pet chegam em medidas do mundo
+  // once: sequência com começo, meio e fim, que não se repete
+  perform(act,g,once){const k=this.k;this.what=act;this.once=once;
+    this.g=g&&(g.who?{pos:()=>({x:g.who.x/k,z:g.who.z/k}),gap:g.gap/k}:{x:g.x/k,z:g.z/k,y:(g.h||0)/k,out:{x:g.out.x/k,z:g.out.z/k}});
+    this.cat.run(CATSEQ[act]||'observar',PRIO.player,this.g)}
+  hurry(){this.cat.hurry()}
   idle(){this.what=null;this.cat.do('parar',[this.cat.stand()],PRIO.player)}
-  update(dt){this.cat.update(dt);if(this.what&&this.what!=='sleep'&&!this.cat.busy)this.cat.run(CATSEQ[this.what]||'observar',PRIO.player)}
+  update(dt){this.cat.update(dt);if(this.what&&!this.cat.busy){if(this.once)this.what=null;else this.cat.run(CATSEQ[this.what]||'observar',PRIO.player,this.g)}}
   play(name){this.what=null;this.cat.run(name,PRIO.player)}
   dispose(){this.cat.anim.dispose()}
 }

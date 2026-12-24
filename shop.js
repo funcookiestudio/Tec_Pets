@@ -272,7 +272,7 @@ export function dress(actor,d){
   else if(d.sex==='m'){const G=new THREE.Group();const n=f.wc||f.w;bow(G,0x2f6bff,n*.14);G.position.set(0,-n*.04,n*(f.wc?.42:.55));fix(f.neck,G)}
 }
 export const headSize=(actor,k)=>{const f=actor.fit;if(f?.head)f.head.scale.setScalar(f.headScale*k)};
-const AT={planta:[-8.2,8.9],lampada:[11.2,-9.2],tapete:[4,5],quadro:[-4.6,-9.75],luzes:[8,-9.8],capsula:[-10.8,-4],aliena:[8.3,9],aquario:[-2.6,9],janela:[-7,-9.85],aspirador:[1.4,8.8]};
+const AT={planta:[-8.2,8.9],lampada:[11.2,-9.2],tapete:[4,5],quadro:[-4.6,-9.75],luzes:[8,-9.8],capsula:[-10.8,-2.2],aliena:[8.3,9],aquario:[-4.9,9],janela:[-7,-9.85],aspirador:[1.4,8.8]};
 const SOLID={planta:[1.2,1.2],lampada:[1,1],capsula:[1.9,3],aliena:[1.3,1.3],aquario:[1.9,1.9],aspirador:[1.7,1.7]};
 export function decorMesh(id){
   const G=new THREE.Group();

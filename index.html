@@ -194,7 +194,7 @@ import {ponyClips} from './pony-anim.js';
 import {spiderClips} from './spider-anim.js';
 import {budgieClips} from './budgie-anim.js';
 import {seahorseClips} from './seahorse-anim.js';
-import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree} from './house.js';
+import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree,catProps} from './house.js';
 import {HOURS,newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
 import {LEVELS,levelOf,today,remember,addCare,cared,canAdopt,SLOT_LEVEL} from './bond.js';
@@ -440,7 +440,7 @@ const DAILY=25;
 const playerSpot=()=>({x:viewX,z:viewZ+2});
 function makeHooks(r){
   const d=r.d;
-  return {say,who:()=>d.name,ball,player:playerSpot,
+  return {say,who:()=>d.name,ball,player:playerSpot,others:()=>residents.filter(o=>o!==r&&o.life).map(o=>({actor:o.actor,life:o.life,nome:o.d.name})),
     bowl:()=>d.bowl,
     eat:()=>!!d.bowl,
     ate:()=>{const f=FX[tierOf(d.bowl)];if(!f)return;for(const k in f)add(d,k,f[k]);const fav=favorite(d,d.bowl);d.bowl=null;r.life.bond(2);emit(heartG,heartM,fav?16:4,1.5,1.5,r.actor.x,r.actor.z);say(fav?`${d.name} AMOU! É a favorita 💖`:d.name+': nham!');drawAlbum();store()},
@@ -467,10 +467,10 @@ async function goRoom(){
   for(const [i,d] of save.pets.entries()){
     const g=await makeModel(d.type,d.cor);if(token!==loading)return;
     const r={d,actor:d.type==='cat'?new CatActor(g.scene,g.animations):new ClipActor(d.type,g.scene,g.animations)};
-    r.actor.setScale(tamanho(d));r.life=new Life(d.type,r.actor,d,makeHooks(r));r.life.off=OFF[i];dress(r.actor,d);r.actor.setScale(tamanho(d));r.actor.place(...SPAWN[i]);criarAura(r.actor,CORES[d.cor]);list.push(r);
+    r.actor.setScale(tamanho(d));r.life=new Life(d.type,r.actor,d,makeHooks(r));r.life.vaga=i;{const b=new THREE.Box3().setFromObject(r.actor.root).getSize(new THREE.Vector3());r.life.mini=b.x<1.35&&b.z<1.35}dress(r.actor,d);r.actor.setScale(tamanho(d));r.actor.place(...SPAWN[i]);criarAura(r.actor,CORES[d.cor]);list.push(r);
   }
   for(const r of list)scene.add(r.actor.root);
-  save.inv??=[];pantry();for(const d of save.pets)health(d);decorate(house.group,save.inv);setToy();
+  save.inv??=[];pantry();for(const d of save.pets)health(d);decorate(house.group,save.inv);catProps(house.group,list.some(r=>r.d.type==='cat'));setToy();
   residents=list;follow=true;viewX=camX=-6;viewZ=camZ=5;$('anims').hidden=$('album').hidden=true;
   focus(Math.min(save.sel,residents.length-1));
   residents.forEach((r,i)=>{
@@ -655,11 +655,14 @@ $('age').onclick=()=>{if(!P)return;P.born-=3*864e5;const l=addCare(P,3);store();
   if(l)levelUp(P,l);else say(stageOf(P.born).name+'!');drawPets();drawAlbum()};
 $('bubble').onclick=()=>{follow=true;drawActs()};
 addEventListener('keydown',e=>{const r=Object.keys(ROOMS)[e.key-1];if(r&&mode==='room'&&e.target.tagName!=='INPUT')view(r)});
+const MANHAS=['arranhar','torre','mesa','sofa','caixa','rocar','pertinho','patinha','barriga','louco','bravo','duvida','amizade','pega','implicar','timido'];
 function drawAnims(){
   $('anims').textContent='';
-  const list=P.type==='cat'?['sentar','deitar','enrolar','limpar','espreguicar','amassar','brincar','cacar','pular','susto','medo','alegria']:Object.keys(actor.clips).sort();
+  const list=P.type==='cat'?['sentar','deitar','enrolar','limpar','espreguicar','amassar','brincar','cacar','pular','susto','medo','alegria',...MANHAS]:Object.keys(actor.clips).sort();
   for(const n of list){const b=document.createElement('button');b.textContent=n.replace('_',' ');
-    b.onclick=()=>{life.act=life.exit=life.ask=null;life.queue=[];life.lift=0;actor.lift(0);life.wait=8;life.label=n;P.type==='cat'?actor.play(n):(actor.idle(),actor.play(n,true))};$('anims').append(b)}
+    b.onclick=()=>{life.act=life.exit=life.ask=null;life.queue=[];life.lift=0;actor.lift(0);life.wait=8;life.label=n;
+      if(P.type==='cat'&&MANHAS.includes(n)){const m=life.manha(n);return m?life.start(m):say('Precisa de outro pet livre na casa')}
+      P.type==='cat'?actor.play(n):(actor.idle(),actor.play(n,true))};$('anims').append(b)}
 }
 $('animBtn').onclick=()=>{$('anims').hidden=!$('anims').hidden};
 function wake(){life.finish();say('Acordei!')}
@@ -750,6 +753,7 @@ el.addEventListener('pointerup',e=>{
     if(i!==save.sel)focus(i);
     if(life.act?.sleeping)return wake();
     add(P,'love',4);life.bond(1);life.satisfy('love');attend();emit(heartG,heartM,4,hit.y,1.5,actor.x,actor.z);beep(PETS[P.type].pitch);
+    if(life.carinho())return hud(),store();
     if(!life.act||(!life.act.player&&!life.act.hopped&&life.act.phase!=='do'&&!life.exit))life.request({id:'pet',label:'ganhando carinho',spot:{x:actor.x,z:actor.z,yaw:0},perform:'love',sec:3});
     hud();store();
   }else if(ray.ray.intersectPlane(ground,hit)&&Math.abs(hit.z)<10&&Math.abs(hit.x)<12){
@@ -831,7 +835,7 @@ function bubble(){
   b.hidden=false;const txt=x<40?off+life.ask:life.ask+off;if(b.textContent!==txt)b.textContent=txt;
   b.style.left=Math.max(46,Math.min(innerWidth-46,x))+'px';b.style.top=Math.max(190,(1-head.y)/2*innerHeight)+'px';
 }
-window.__game={update,get life(){return life},get actor(){return actor},get save(){return save},get residents(){return residents},goHatch,goRoom};
+window.__game={update,view:{scene,cam,renderer},get life(){return life},get actor(){return actor},get save(){return save},get residents(){return residents},goHatch,goRoom};
 renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05);
   update(dt);
