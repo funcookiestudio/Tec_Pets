@@ -53,7 +53,7 @@ export function criaRotina({save,store,hud,say,beep,hoje,abriu,fim,podeFesta,fes
   }
   function botao(){
     const b=$('rotBtn');if(!save()){b.hidden=true;return}b.hidden=false;const t=T(),p=andamento(t),es=andaCurso(t),tx=es?`🎓 Estudando · ${relogio(es.falta)}`:t.turno?`${AREAS[t.turno.area].i} Trabalhando · ${relogio(p.falta)}`:t.novo?'💼 Turno concluído!':promocao(t)?.pronta?'⭐ Promoção!':'💼 Em casa';
-    if(b.textContent!==tx)b.textContent=tx;b.classList.toggle('novo',!es&&!t.turno&&(!!t.novo||!!promocao(t)?.pronta));
+    const [ic,lb]=es?['🎓',relogio(es.falta)]:t.turno?[AREAS[t.turno.area].i,relogio(p.falta)]:t.novo?['💼','Pronto!']:promocao(t)?.pronta?['⭐','Promoção']:['💼','Rotina'];if(b.dataset.tx!==tx){b.dataset.tx=tx;b.setAttribute('aria-label',tx);b.innerHTML=`<span>${ic}</span><small>${lb}</small>`}b.classList.toggle('novo',!es&&!t.turno&&(!!t.novo||!!promocao(t)?.pronta));
   }
   // chamado uma vez por segundo pelo laço do jogo
   function passo(){

@@ -15,7 +15,7 @@
 <meta name="claude:search" content="Jogo 3D de bichinho virtual no estilo My Talking Tom, com pets robôs. O jogador escolhe um pet, choca o ovo e cuida dele: comida, banho, brincadeira, carinho e sono, andando entre sala, cozinha, banheiro e quarto. Funciona no celular em pé e no PC.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0d1020;color:#fff;font:600 15px system-ui,sans-serif;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d1020;color:#fff;font:600 15px 'Nunito Sans',system-ui,sans-serif;user-select:none}
 canvas{position:fixed;inset:0;display:block;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:#1c2240;border-radius:14px}
 button:disabled{opacity:.4;cursor:default}
@@ -147,7 +147,6 @@ body:not(.teste) .t{display:none!important}
 #miss .cab{display:flex;gap:6px}#miss .cab button{flex:1;min-height:44px;border-radius:12px;background:#12162e;font-size:14px;border:2px solid transparent;white-space:nowrap}#miss .cab button.on{border-color:#35f3ff;background:#232c55}#miss #missFim{flex:0 0 44px;font-size:20px;padding:0}
 #missCorpo{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:6px}#missCorpo>*{flex:none}#missCorpo p{text-align:center;color:#aab3d6}#missCorpo p b{color:#fff}#missCorpo h4{font-size:13px;color:#aab3d6;margin:6px 4px 0}
 .mi{display:flex;align-items:center;gap:10px;background:#12162e;border-radius:12px;padding:8px 10px;border:2px solid transparent}.mi.ok{border-color:#39d98a}.mi.pago{opacity:.6}.mi>span{font-size:26px}.mi>div{flex:1;min-width:0}.mi small{display:block;color:#aab3d6;font-weight:600;font-size:12px}.mi .barra{margin:5px 0 0}.mi>em{font-style:normal;text-align:center;color:#aab3d6}.mi>em small{color:#f5ad17}.mi>button{min-height:44px;min-width:78px;background:#f5ad17;color:#12152a;border-radius:12px;font-size:13px;padding:4px 8px}
-@media(max-width:430px){#missTx{display:none}}
 @media (max-height:520px) and (orientation:landscape){#miss{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:350px;max-height:calc(100vh - 24px)}}
 @media (max-height:520px) and (orientation:landscape){#rotina{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;width:350px;max-height:calc(100vh - 24px)}}
 body:has(#rotina:not([hidden])) .bottom,body:has(#miss:not([hidden])) .bottom,body:has(#inter:not([hidden])) .bottom,body.jogando #room,body.jogando #bubble{visibility:hidden}
@@ -171,6 +170,50 @@ body:has(#rotina:not([hidden])) .bottom,body:has(#miss:not([hidden])) .bottom,bo
 .tinta.on{border-color:#fff;box-shadow:0 0 0 2px #35f3ff}
 #shopCard.pets{height:auto}#shopCard.pets p{max-height:4.6em;overflow:auto}
 #certName{background:#fff;color:#2a2140;width:100%}#certName[hidden]{display:none}
+
+/* ===== Etapa 9: casa. Alvos de toque com 44 px ou mais, atalhos nas laterais e o meio livre para o pet ===== */
+button.chip,#shopTabs button,#shopPets button,#shopKinds button,#shopBuy,#selCores .tinta,#anims button{min-height:44px}
+button.chip{border-radius:22px}
+.tinta,#selCores .tinta{flex:0 0 44px!important;width:44px;height:44px!important}
+.bar{min-height:44px}
+#room{gap:6px}#room #moedas{pointer-events:auto}
+.top{display:flex;flex-direction:column;gap:6px}.top .head{margin:0;align-items:flex-start}#petbar{display:flex;gap:6px;flex-wrap:wrap;min-width:0;flex:1}
+#petbar button{min-width:44px;padding:0 10px;font-size:14px;border:2px solid transparent;max-width:170px;overflow:hidden;text-overflow:ellipsis}#petbar button.on{border-color:#35f3ff;background:#232c55}#petbar .so{padding:0;width:44px;font-size:20px}
+#moedas{min-height:44px;display:flex;align-items:center;gap:4px;border-radius:22px;flex:none}
+#linha{align-self:center;max-width:100%;background:#12162ed9;border-radius:14px;padding:4px 12px;font-size:12px;text-align:center;line-height:1.35}#linha #status{display:inline;font-size:12px;margin:0 0 0 6px}#animBtn{align-self:flex-start}
+.trilho{position:absolute;top:50%;transform:translateY(-58%);display:flex;flex-direction:column;gap:8px}#trilhoE{left:max(8px,env(safe-area-inset-left))}#trilhoD{right:max(8px,env(safe-area-inset-right))}
+.trilho button{position:relative;width:58px;min-height:52px;padding:4px 2px;border-radius:16px;background:#1c2240e6;border:2px solid #35406e;line-height:1.1}.trilho span{display:block;font-size:21px}.trilho small{display:block;font-size:10.5px;color:#dfe4ff}.trilho .novo{background:#f5ad17!important;border-color:#f5ad17}.trilho .novo small{color:#12152a}
+#missN:not(:empty){position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;border-radius:11px;background:#ff5468;color:#fff;font-size:12px;line-height:22px;padding:0 5px;text-align:center}
+.bottom{gap:6px}.camrow .chip{flex:1 1 0;max-width:180px;font-size:14px;padding:6px 8px}.camrow #interBtn{background:#f5ad17;color:#12152a}.act{min-height:52px;padding:6px 2px;background:#1c2240e6}.nav button{min-height:48px;border-radius:12px}
+#album{position:fixed;background:#1c2240;border:2px solid #35406e;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;z-index:5;box-shadow:0 8px 30px #0008;font-size:13px;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(400px,94vw);max-height:50vh}
+#album .cab{display:flex;align-items:center}#album .cab b{flex:1;text-align:center;padding-left:44px;font-size:16px}#album .cab button{width:44px;height:44px;border-radius:12px;background:#12162e;font-size:20px;padding:0}#albumTx{overflow-y:auto;line-height:1.5;font-weight:500}#albumTx div{padding:5px 8px;border-radius:8px}#albumTx div:nth-child(odd){background:#12162e}
+body.aberto .bottom{visibility:hidden}body.limpo #room>:not(#trilhoD),body.limpo #trilhoD button:not(#olhoBtn),body.limpo #bubble{visibility:hidden}
+#interBts button,#shopGrid button{font-size:12px}
+@media(orientation:portrait){body.aberto .trilho{visibility:hidden}#shopCard{height:140px}#shop:has(#shopKinds:not([hidden])) #shopLeft{height:41%}#shopTop .chip{min-height:44px;display:flex;align-items:center}}
+@media(orientation:portrait) and (max-height:700px){.trilho{gap:5px;transform:translateY(-62%)}.trilho button{min-height:46px;width:52px}.trilho span{font-size:18px}.act span{font-size:20px}}
+/* deitado e PC: barra em cima, botões numa linha só embaixo, painéis à direita */
+@media(orientation:landscape){
+.top{max-width:none}.top .head{justify-content:flex-start}#room .top{display:grid;grid-template-columns:auto minmax(280px,420px) 1fr;align-items:start;gap:6px 10px}#petbar{flex:0 1 auto;flex-wrap:nowrap}#linha{grid-column:1/3;justify-self:start}#animBtn{grid-column:1}#anims{grid-column:1/3}
+.trilho{transform:translateY(-50%)}
+.bottom{max-width:1040px;flex-direction:row;align-items:flex-end;justify-content:center;gap:10px}.bottom .nav{order:0;flex:0 0 auto;grid-template-columns:repeat(4,minmax(62px,84px))}.bottom #acts{order:1;flex:0 1 auto;width:auto;max-width:none;flex-wrap:wrap}.bottom .camrow{order:2;flex:0 0 auto}.bottom .act,.bottom .acts2 .act{flex:0 1 auto;min-width:84px;max-width:130px;padding:6px 8px}.bottom .camrow .chip{flex:none;padding:6px 14px}
+#inter,#rotina,#miss,#mini,#lugar,#album{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;width:min(380px,44vw);max-height:calc(100vh - 24px)}#inter{overflow:hidden}#interBts{flex:0 1 auto;max-height:none;min-height:0}#lugar{overflow-y:auto}
+body.aberto #trilhoD{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:520px){#room{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}.trilho{gap:4px}.trilho button{width:52px;min-height:46px}.trilho span{font-size:18px}.act span{font-size:18px;display:inline;margin-right:4px}.act,.bottom .act{min-height:46px}.nav button span{font-size:17px}.bottom .nav{grid-template-columns:repeat(4,58px)}.bottom .camrow .chip{padding:6px 10px;font-size:13px}.bottom{gap:6px}#petbar button{max-width:120px}#mini{width:300px}
+#shopRight{overflow:hidden}#shopTop{flex-direction:row!important;gap:4px}}
+@media(orientation:landscape) and (min-height:521px){#inter,#rotina,#miss,#mini,#lugar,#album{max-height:calc(100vh - 90px)}.act{font-size:13px}}
+
+@media(orientation:landscape){.bottom{max-width:none}.bottom #acts{min-width:0}}
+@media(orientation:landscape) and (min-width:1100px){.bottom #acts{flex-wrap:nowrap!important}.bottom .act,.bottom .acts2 .act{flex:0 1 120px;max-width:140px}}
+@media(orientation:landscape) and (max-width:1099px){.bottom .acts2 .act{flex:1 1 30%;min-width:0;max-width:none;font-size:11px;padding:3px 4px}.bottom #acts.acts2{gap:4px;flex:1 1 0}}
+@media(orientation:landscape) and (max-height:520px){#selGo input,#selGo .go{min-height:44px;padding:6px 14px}}
+@media(orientation:portrait) and (max-height:600px){.trilho{top:158px;transform:none;gap:4px}.trilho button{width:44px;min-height:44px}.trilho small{display:none}#petbar,.top .head{gap:4px}#petbar button.on{max-width:84px;padding:0 6px;font-size:12px}#moedas{padding:6px 8px;font-size:13px}#linha{padding:3px 8px;font-size:11px}#linha #status{font-size:11px}
+.acts2{gap:4px!important}.acts2 .act{min-height:44px;font-size:11px;padding:2px}.acts2 .act span{display:inline;font-size:14px;margin-right:3px}}
+
+/* só no site: botões de instalar e atualizar, fora do caminho dos atalhos */
+body:has(#room:not([hidden])) div:has(>#install){flex-direction:row!important;top:148px!important;right:auto!important;left:50%;transform:translateX(-50%)}
+@media(orientation:landscape){body:has(#room:not([hidden])) div:has(>#install){top:58px!important;left:auto;right:max(8px,env(safe-area-inset-right))!important;transform:none}}
+body.aberto div:has(>#install),body.limpo div:has(>#install),body.jogando div:has(>#install),body:has(#shop:not([hidden])) div:has(>#install){visibility:hidden}
 </style>
 </head>
 <body>
@@ -196,20 +239,21 @@ body:has(#rotina:not([hidden])) .bottom,body:has(#miss:not([hidden])) .bottom,bo
 </section>
 <section id="room" class="scr" hidden>
   <div class="top">
-    <div class="head"><span class="chip" id="who"></span><span class="chip">🪙 <span id="coins"></span></span><button class="chip t" id="reset">↺ Apagar (teste)</button></div>
-    <div class="camrow" id="petbar" style="margin-bottom:8px;flex-wrap:wrap"></div>
+    <div class="head"><div id="petbar"></div><span class="chip" id="moedas">🪙 <span id="coins"></span></span><button class="chip t" id="reset">↺ Apagar (teste)</button></div>
     <div class="bars" id="bars"></div>
-    <div id="status"></div>
-    <button class="chip" id="albumBtn" style="margin-top:8px">📖 Lembranças</button> <button class="chip" id="rotBtn">💼 Em casa</button> <button class="chip" id="missBtn" aria-label="Missões">🎯<span id="missTx"> Missões</span><b id="missN"></b></button> <button class="chip t" id="animBtn">🎬 Animações</button><div id="anims" hidden></div>
-    <div id="album" hidden style="margin-top:6px;background:#1c2240;border-radius:12px;padding:10px;max-height:32vh;overflow:auto;font-size:13px;font-weight:500"></div>
+    <div id="linha"><b id="who"></b><span id="status"></span></div>
+    <button class="chip t" id="animBtn">🎬 Animações</button><div id="anims" hidden></div>
   </div>
-  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="shopBtn">🛍️ Petshop</button><button class="chip" id="naraBtn">🛋️ Narabras</button><button class="chip" id="interBtn">✨ Interagir</button><button class="chip" id="callBtn">📣 Chamar</button><button class="chip t" id="age">⏩ +3 dias (teste)</button><button class="chip t" id="money">🪙 +100 (teste)</button></div><div class="row" id="acts" style="flex-wrap:nowrap"></div><nav class="nav" id="nav"></nav></div>
+  <div class="trilho" id="trilhoE"><button id="albumBtn" aria-label="Lembranças"><span>📖</span><small>Álbum</small></button><button id="rotBtn"></button><button id="missBtn" aria-label="Missões"><span>🎯</span><small id="missTx">Missões</small><b id="missN"></b></button></div>
+  <div class="trilho" id="trilhoD"><button id="shopBtn" aria-label="Petshop"><span>🛍️</span><small>Petshop</small></button><button id="naraBtn" aria-label="Narabras, loja de móveis"><span>🛋️</span><small>Narabras</small></button><button id="olhoBtn" aria-label="Esconder os botões"><span>👁️</span><small>Esconder</small></button></div>
+  <div class="bottom"><div class="camrow"><button class="chip" id="follow">🎥 Seguir</button><button class="chip" id="interBtn">✨ Interagir</button><button class="chip" id="callBtn">📣 Chamar</button><button class="chip t" id="age">⏩ +3 dias (teste)</button><button class="chip t" id="money">🪙 +100 (teste)</button></div><div class="row" id="acts"></div><nav class="nav" id="nav"></nav></div>
 </section>
 <button id="bubble" hidden></button>
 <div style="position:fixed;right:max(8px,env(safe-area-inset-right));top:45%;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
 <button class="chip" id="install" hidden>⬇️ Instalar</button><button class="chip" style="background:#f5ad17;color:#1a1200" id="update" hidden>🔄 Atualizar</button></div>
 <div id="inter" class="painel" hidden><div class="cab"><button id="interVolta" aria-label="Voltar">‹</button><b id="interNome"></b><button id="interFim" aria-label="Fechar">✕</button></div><div id="interInfo"></div><div id="interBts"></div></div>
 <div id="rotina" hidden><div class="cab"><button id="rotVolta" class="some" aria-label="Voltar">‹</button><b>💼 Minha Rotina</b><button id="rotFim" aria-label="Fechar">✕</button></div><div id="rotCorpo"></div><div id="rotBts"></div></div>
+<div id="album" hidden><div class="cab"><b>📖 Lembranças</b><button id="albumFim" aria-label="Fechar">✕</button></div><div id="albumTx"></div></div>
 <div id="miss" hidden><div class="cab"><button id="missHoje">🎯 Hoje</button><button id="missConq">🏆 Conquistas</button><button id="missFim" aria-label="Fechar">✕</button></div><div id="missCorpo"></div></div>
 <div id="festa" hidden><div id="confete"></div><div class="diploma"><div id="festaI"></div><small>Tec Pets</small><h2 id="festaT"></h2><b id="festaN"></b><p id="festaD"></p><button id="festaFim">Continuar</button></div></div>
 <div id="mini" hidden><div class="cab"><b id="miniNome"></b><button id="miniSai" aria-label="Sair do minijogo">✕</button></div><div id="miniCorpo"></div></div>
@@ -301,6 +345,7 @@ const TK='tecpets-teste';
 try{if(/[?&]teste=1/.test(location.search))localStorage.setItem(TK,'1');if(localStorage.getItem(TK))document.body.classList.add('teste')}catch{}
 let taps5=[];
 function secret(){const n=Date.now();taps5=taps5.filter(x=>n-x<4000);taps5.push(n);if(taps5.length>=5){taps5=[];const on=document.body.classList.toggle('teste');try{on?localStorage.setItem(TK,'1'):localStorage.removeItem(TK)}catch{}say(on?'Modo teste ligado':'Modo teste desligado')}}
+document.fonts&&fetch('nunito-sans.woff2').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new FontFace('Nunito Sans',b,{weight:'200 1000'}).load().then(f=>document.fonts.add(f))).catch(()=>{}); // sem o arquivo, usa a fonte do aparelho
 $('coins').parentElement.onclick=secret;$('eggTitle').onclick=secret;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -523,7 +568,7 @@ function botoesLugar(K,id,depois){
 let lugarK=null;
 const cabe=id=>ehAquario(id)||!!MESA[id];
 function abreMovel(k){
-  lugarK=k||null;$('lugar').hidden=!k;if(!k)return;missoes.abre(null);
+  lugarK=k||null;$('lugar').hidden=!k;if(!k)return;missoes.abre(null);$('album').hidden=true;
   const mv=Object.values(MOVEIS).find(m=>m.l.includes(k)),noLugar=l=>Object.keys(save.aq).find(a=>save.aq[a]===l&&save.inv.includes(a)),aqui=noLugar(k);
   $('lugarNome').textContent=mv.i+' '+mv.n;
   const L=$('lugarMeus'),K=$('lugarBts');L.textContent=K.textContent='';L.hidden=mv.l.length<2;
@@ -708,11 +753,11 @@ $('naraBtn').onclick=()=>openShop('nz');
 $('shopClose').onclick=closeShop;
 function drawPets(){
   $('petbar').textContent='';
-  residents.forEach((r,i)=>{const b=document.createElement('button');b.className='chip'+(i===save.sel?' on':'');b.textContent=`${PETS[r.d.type].i} ${r.d.name} ${LEVELS[r.d.lv].i}`;b.onclick=()=>{follow=true;focus(i)};$('petbar').append(b)});
-  if(save.egg||canAdopt(save.pets)){const b=document.createElement('button');b.className='chip';b.textContent=save.egg?'🥚 Ver ovo':'🏠 Adotar (vaga livre)';b.onclick=()=>save.egg?goHatch():openShop('pets');$('petbar').append(b)}
+  residents.forEach((r,i)=>{const b=document.createElement('button');b.className='chip'+(i===save.sel?' on':' so');b.textContent=i===save.sel?`${PETS[r.d.type].i} ${r.d.name} ${LEVELS[r.d.lv].i}`:PETS[r.d.type].i;b.setAttribute('aria-label',r.d.name);b.onclick=()=>{follow=true;focus(i)};$('petbar').append(b)});
+  if(save.egg||canAdopt(save.pets)){const b=document.createElement('button');b.className='chip so';b.textContent=save.egg?'🥚':'➕';b.setAttribute('aria-label',save.egg?'Ver ovo':'Adotar: vaga livre');b.onclick=()=>save.egg?goHatch():openShop('pets');$('petbar').append(b)}
 }
 function drawAlbum(){
-  if(!P)return;const d=P,next=LEVELS[d.lv+1],box=$('album');box.textContent='';
+  if(!P)return;const d=P,next=LEVELS[d.lv+1],box=$('albumTx');box.textContent='';
   const line=t=>{const p=document.createElement('div');p.textContent=t;box.append(p)};
   line(`${LEVELS[d.lv].i} ${LEVELS[d.lv].n}: ${d.name} ${LEVELS[d.lv].t}.`);
   if(d.tr)line(`Personalidade: ${d.tr.map(t=>TRACOS[t].i+' '+nomeTraco(d,t)).join(' e ')}. Agora: ${HUMOR[humor(d)].i} ${HUMOR[humor(d)][d.sex==='f'?'f':'n']}.`);
@@ -722,7 +767,12 @@ function drawAlbum(){
 }
 // na aba de teste, um botão para cada hábito da espécie
 const testaHabito=x=>{life.act=life.exit=life.ask=null;life.queue=[];life.lift=0;actor.lift(0);const m=life.habito(x.id);m?life.start(m):say('Falta o objeto na casa')};
-$('albumBtn').onclick=()=>{rotina.abre(null);missoes.abre(null);$('album').hidden=!$('album').hidden;drawAlbum()};
+$('albumBtn').onclick=()=>{rotina.abre(null);missoes.abre(null);abreInter(null);abreMovel(null);$('album').hidden=!$('album').hidden;drawAlbum()};
+$('albumFim').onclick=()=>{$('album').hidden=true};
+$('olhoBtn').onclick=()=>{const on=document.body.classList.toggle('limpo');$('olhoBtn').innerHTML=on?'<span>👁️</span><small>Mostrar</small>':'<span>👁️</span><small>Esconder</small>';$('olhoBtn').setAttribute('aria-label',on?'Mostrar os botões':'Esconder os botões');if(on)fechaTudo()};
+// painéis da casa: um aberto por vez; a classe no body esconde o que ficaria atrás dele
+const PAINEIS=['inter','rotina','miss','album','lugar'],fechaTudo=()=>{for(const id of PAINEIS)$(id).hidden=true;lugarK=null};
+const olhaPaineis=new MutationObserver(()=>document.body.classList.toggle('aberto',PAINEIS.some(id=>!$(id).hidden)));for(const id of PAINEIS)olhaPaineis.observe($(id),{attributes:true,attributeFilter:['hidden']});
 function levelUp(d,l){if(!l)return;say(`${l.i} ${d.name}: ${l.n}! Agora ${l.t}.`);emit(heartG,heartM,14,2,2,actor.x,actor.z);drawPets();drawAlbum()}
 // qualquer cuidado do jogador: mata a saudade e conta o dia
 function attend(){
@@ -868,7 +918,7 @@ function opcoes(){
     ['v_treinar','🎓','Treinar',z,d.lv>=0?`${truques(d.type).filter(t=>sabe(d,t.id)).length}/3`:''],['v_saude','🩺','Saúde','',d.sick?'⚠️ Olhar':''],['v_amigos','💞','Amizades',residents.length<2?'Só com 2 pets':''],['v_objetos','🏠','Usar a casa',z]];
 }
 const escapa=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function abreInter(v){interV=v??'';interS='';if(!life||v===null){$('inter').hidden=true;return}abreMovel(null);rotina.abre(null);missoes.abre(null);if(v==='objetos')interObj=objetos(life).filter(o=>!/^(tv|sofa|planta|aliena)$/.test(o.k));$('inter').hidden=false;$('interBts').scrollTop=0;desenhaInter()}
+function abreInter(v){interV=v??'';interS='';if(!life||v===null){$('inter').hidden=true;return}abreMovel(null);rotina.abre(null);missoes.abre(null);$('album').hidden=true;if(v==='objetos')interObj=objetos(life).filter(o=>!/^(tv|sofa|planta|aliena)$/.test(o.k));$('inter').hidden=false;$('interBts').scrollTop=0;desenhaInter()}
 function desenhaInter(){
   if(!P||$('inter').hidden)return;const d=P,L=[];let info='',tres=false;
   if(interV==='')for(const [id,i,n,nao,tag] of opcoes())L.push({id,i,n,nao,tag});
@@ -1045,6 +1095,7 @@ el.addEventListener('pointerup',e=>{
   else if(!$('inter').hidden)abreInter(null);
   else if(rotina.aberto)rotina.abre(null);
   else if(missoes.aberto)missoes.abre(null);
+  else if(!$('album').hidden)$('album').hidden=true;
   else if(ray.ray.intersectPlane(ground,hit)&&Math.abs(hit.z)<10&&Math.abs(hit.x)<12){
     const q=nearestFree(hit.x,hit.z);life.call(q.x,q.z);
   }
@@ -1085,7 +1136,7 @@ function frameCamera(){
     cam.setViewOffset(w,h,pe?0:-p.width/2,pe?h/2-H/2:0,w,h);cam.position.set(0,2+d*.22,d);cam.lookAt(0,1.9,0);return}
   if(mode!=='room'){const d=cam.aspect<1?Math.max(17,9.4/cam.aspect):17;cam.position.set(0,2.4+d*.22,d);cam.lookAt(0,2.1,0);return}
   // com o menu aberto, a cena sobe (ou vai para a esquerda) para o pet não ficar atrás dele
-  {const I=jogo?$('mini'):rotina.aberto?$('rotina'):missoes.aberto?$('miss'):$('inter'),on=!I.hidden,deitado=innerWidth>innerHeight,ox=on&&deitado&&innerHeight<=520?I.offsetWidth/2:0,oy=on&&!(deitado&&innerHeight<=520)?I.offsetHeight/2:0;desX+=(ox-desX)*.15;desY+=(oy-desY)*.15;
+  {const I=jogo?$('mini'):rotina.aberto?$('rotina'):missoes.aberto?$('miss'):!$('album').hidden?$('album'):!$('lugar').hidden?$('lugar'):$('inter'),on=!I.hidden,deitado=innerWidth>innerHeight,ox=on&&deitado?I.offsetWidth/2:0,oy=on&&!deitado?I.offsetHeight/2:0;desX+=(ox-desX)*.15;desY+=(oy-desY)*.15;
     if(desX+desY>1)cam.setViewOffset(innerWidth,innerHeight,desX,desY,innerWidth,innerHeight);else if(cam.view?.enabled)cam.clearViewOffset()}
   const d=dist();cam.position.set(camX,1+d*Math.sin(TILT),camZ+d*Math.cos(TILT));cam.lookAt(camX,1,camZ);
 }
@@ -1148,7 +1199,7 @@ function bubble(){
   head.set(actor.x,actor.root.position.y+5.6*actor.k,actor.z).project(cam);
   const x=(head.x+1)/2*innerWidth,off=x<40?'⬅ ':x>innerWidth-40?' ➡':'';
   b.hidden=false;const txt=x<40?off+life.ask:life.ask+off;if(b.textContent!==txt)b.textContent=txt;
-  b.style.left=Math.max(46,Math.min(innerWidth-46,x))+'px';b.style.top=Math.max(190,(1-head.y)/2*innerHeight)+'px';
+  b.style.left=Math.max(46,Math.min(innerWidth-46,x))+'px';b.style.top=Math.max(innerWidth>innerHeight?120:175,(1-head.y)/2*innerHeight)+'px';
 }
 window.__game={get jogo(){return jogo},update,view:{scene,cam,renderer},get life(){return life},get actor(){return actor},get save(){return save},get residents(){return residents},goHatch,goRoom};
 renderer.setAnimationLoop(()=>{
