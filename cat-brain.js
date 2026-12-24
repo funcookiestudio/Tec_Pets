@@ -201,6 +201,7 @@ export class CatPet{
         const near=()=>{const p=this.object.position,dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1;return {x:o.x+dx/d*(o.reach||1.7),z:o.z+dz/d*(o.reach||1.7)}};
         const goal=near();
         return [st,{t:'move',to:goal,gait:'curious',state:'EXPLORING',stop:.2},{t:'face',x:o.x,z:o.z},clip('084','EXPLORING'),clip(pick(['085','086','087']),'EXPLORING'),hold(1.2)]}
+      case 'cheirar':return [st,clip('084','EXPLORING'),clip(pick(['043','085','087']),'EXPLORING'),hold(1.2)];
       case 'farejar':return [st,{t:'move',to:this.randomPoint(.6),gait:'curious',state:'EXPLORING'},clip('043','EXPLORING'),hold(1)];
       case 'brincar':if(Math.random()<.45)return pick([()=>[to('lie'),{t:'hold',sec:4,k:'053',fade:.5,state:'PLAYING'},hold(.8),st,clip('080','PLAYING')],()=>[st,clip('111','PLAYING'),clip('045','PLAYING'),clip('049','PLAYING')]])();return [st,hold(2,'048','PLAYING'),clip('049','PLAYING'),clip('050','PLAYING'),Math.random()<.5&&clip('054','PLAYING'),hold(1.5)];
       case 'cacar':return [st,{t:'move',to:this._ahead(.5),gait:'stalk',state:'PLAYING',stop:.05,timeout:3.4},hold(2.5,'056','PLAYING'),hold(1.6,'057','PLAYING'),clip('058','PLAYING'),clip('059','PLAYING'),hold(1)];

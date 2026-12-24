@@ -294,6 +294,7 @@ import {ESTILOS,TABS_NARA,ehMovel,ondeFica,movelMesh,valido,temCaminha,arrumaMov
 import {CORES,NIVEIS,paint,swatches,sortearCor,chance,tickCores} from './cores.js';
 import {criarAura,moverAura} from './aura.js';
 import {CatActor,ClipActor} from './pet-actor.js';
+import {carregaAnim,maisClipes} from './anims.js';
 import {Life,TRAITS} from './pet-life.js';
 import {garanteTracos,nomeTraco,TRACOS,humor,HUMOR} from './tracos.js';
 import {HABITOS,objetos,esconderijos} from './habitos.js';
@@ -383,7 +384,7 @@ function beep(f,n=2){try{ac??=new AudioContext();for(let i=0;i<n;i++){const o=ac
 // modelos
 const loader=new GLTFLoader(),M={};
 await Promise.all([...Object.keys(PETS),'egg','eggopen','eggbase'].map(async k=>{
-  const g=await loader.loadAsync(k==='cat'?'cat_v5.glb':k+'.glb');
+  const [g]=await Promise.all([loader.loadAsync(k==='cat'?'cat_v5.glb':k+'.glb'),carregaAnim(k)]);
   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   M[k]=prep(k,g);
 })).catch(e=>{$('load').textContent='Não consegui carregar os modelos. Recarregue a página.';throw e});
@@ -618,8 +619,9 @@ async function makeModel(type,cor){
 }
 // abelha e camaleão têm animações feitas em código; o grupo externo guarda a escala, que o jogo redefine no objeto do pet
 function prep(k,g){
-  const clips={bee:[beeClips,.61],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68],pony:[ponyClips,.6],spider:[spiderClips,.6],budgie:[budgieClips,.75],seahorse:[seahorseClips,.72]}[k];if(!clips)return g;
-  const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations};
+  const novas=maisClipes(k,g.scene); // antes de qualquer animação: os ossos ainda estão em repouso
+  const clips={bee:[beeClips,.61],chameleon:[chamClips,1.1],penguin:[pengClips,.86],seal:[sealClips,.78],betta:[bettaClips,.6],clownfish:[clownClips,.6],owl:[owlClips,.68],pony:[ponyClips,.6],spider:[spiderClips,.6],budgie:[budgieClips,.75],seahorse:[seahorseClips,.72]}[k];if(!clips)return {scene:g.scene,animations:[...g.animations,...novas]};
+  const wrap=new THREE.Group(),animations=clips[0](g.scene);g.scene.scale.setScalar(clips[1]);wrap.add(g.scene);return {scene:wrap,animations:[...animations,...novas]};
 }
 const SPAWN=[[-6,6],[-3,7],[-8,4],[-3,4]],OFF=[0,1.5,-1.5,3];
 function focus(i){
@@ -842,7 +844,7 @@ const MANHAS=['arranhar','torre','mesa','sofa','caixa','rocar','pertinho','patin
 function drawAnims(){
   $('anims').textContent='';
   const list=P.type==='cat'?['sentar','deitar','enrolar','limpar','espreguicar','amassar','brincar','cacar','pular','susto','medo','alegria',...MANHAS]:Object.keys(actor.clips).sort();
-  for(const n of list){const b=document.createElement('button');b.textContent=n.replace('_',' ');
+  for(const n of list){const b=document.createElement('button');b.textContent=n.replace('+','✨ ').replaceAll('_',' ');
     b.onclick=()=>{life.act=life.exit=life.ask=null;life.queue=[];life.lift=0;actor.lift(0);life.wait=8;life.label=n;
       if(P.type==='cat'&&MANHAS.includes(n)){const m=life.manha(n);return m?life.start(m):say('Precisa de outro pet livre na casa')}
       P.type==='cat'?actor.play(n):(actor.idle(),actor.play(n,true))};$('anims').append(b)}

@@ -3,7 +3,7 @@ import hashlib,json,pathlib
 root=pathlib.Path(__file__).parent
 files=sorted(p.relative_to(root).as_posix() for p in root.rglob('*')
   if p.is_file() and not any(x.startswith('.') for x in p.relative_to(root).parts)
-  and p.suffix in {'.html','.js','.glb','.png','.webmanifest','.woff2'} and p.name!='sw.js' and 'push-server' not in p.parts)
+  and p.suffix in {'.html','.js','.glb','.png','.webmanifest','.woff2','.bin'} and p.name!='sw.js' and 'push-server' not in p.parts)
 h=hashlib.sha256()
 for f in files: h.update(f.encode());h.update((root/f).read_bytes())
 (root/'sw.js').write_text('''// Gerado por build-sw.py

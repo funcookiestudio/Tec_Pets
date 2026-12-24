@@ -46,19 +46,21 @@ export function lugar(onde,v){
   const o=OBJ[onde];return o&&diante(o[1],o[2],o[3],o[4]||0);
 }
 // objetos que o jogador pode apontar para o pet, do mais perto para o mais longe
+// animação própria de cada objeto
+const GESTO={tv:'tv',luz:'alto',estrelas:'alto',espelho:'espelho',geladeira:'geladeira',roupa:'roupa',banheira:'banheira'};
 const NOME={tv:['TV','📺'],luz:['Luminária','💡'],estrelas:['Estrelas','🌌'],espelho:['Espelho','🪞'],geladeira:['Geladeira','🧊'],roupa:['Guarda-roupa','🚪'],banheira:['Banheira','🛁']};
 export function objetos(v){
-  const L=[...Object.entries(OBJ).map(([k,o])=>({k,n:NOME[k][0],i:NOME[k][1],x:o[1],z:o[2],faz:()=>({label:o[0],spot:lugar(k,v),perform:'look',sec:5})})),
-    ...v.h.enfeites().map(e=>({k:e.id,n:e.n,i:e.i,x:e.x,z:e.z,faz:()=>({label:'admirando: '+e.n.toLowerCase(),spot:diante(e.x,e.z,1.2+v.a.k),perform:'look',sec:5})}))];
+  const L=[...Object.entries(OBJ).map(([k,o])=>({k,n:NOME[k][0],i:NOME[k][1],x:o[1],z:o[2],faz:()=>({label:o[0],spot:lugar(k,v),perform:GESTO[k],sec:5})})),
+    ...v.h.enfeites().map(e=>({k:e.id,n:e.n,i:e.i,x:e.x,z:e.z,faz:()=>({label:'admirando: '+e.n.toLowerCase(),spot:diante(e.x,e.z,1.2+v.a.k),perform:'objeto',sec:5})}))];
   if(v.kind==='cat')for(const [k,n,i,x,z] of [['torre','Torre','🗼',-.95,7.8],['caixa','Caixa','📦',-2.4,-2.7],['sofa','Sofá','🛋️',-10.5,5.3],['mesa','Mesinha','🪑',-7,3]])L.push({k,n,i,x,z,faz:()=>v.manha(k)});
   return L.sort((p,q)=>Math.hypot(p.x-v.a.x,p.z-v.a.z)-Math.hypot(q.x-v.a.x,q.z-v.a.z)).slice(0,6);
 }
 export const esconderijos=()=>[...CANTOS].sort(()=>Math.random()-.5);
 // um objeto qualquer por perto, entre os da casa e os enfeites do jogador
 export function curiosidade(v){
-  const L=[...Object.entries(OBJ).map(([k,o])=>({k,n:o[0],s:()=>lugar(k,v),x:o[1],z:o[2]})),...v.h.enfeites().map(e=>({k:e.id,n:'admirando: '+e.n.toLowerCase(),s:()=>diante(e.x,e.z,1.2+v.a.k),x:e.x,z:e.z}))]
+  const L=[...Object.entries(OBJ).map(([k,o])=>({k,n:o[0],g:GESTO[k],s:()=>lugar(k,v),x:o[1],z:o[2]})),...v.h.enfeites().map(e=>({k:e.id,n:'admirando: '+e.n.toLowerCase(),g:'objeto',s:()=>diante(e.x,e.z,1.2+v.a.k),x:e.x,z:e.z}))]
     .filter(o=>o.k!==v.viu).sort((p,q)=>Math.hypot(p.x-v.a.x,p.z-v.a.z)-Math.hypot(q.x-v.a.x,q.z-v.a.z)).slice(0,5);
-  const o=pick(L);v.viu=o.k;return {label:o.n,spot:o.s()};
+  const o=pick(L);v.viu=o.k;return {label:o.n,spot:o.s(),perform:o.g};
 }
 const perna=(v,x)=>{if(x.onde==='canto')return lugar('canto',v);
   if(x.longe)return {...nearestFree(rnd(-10,10),rnd(-8,8.5)),yaw:rnd(-1,1)};

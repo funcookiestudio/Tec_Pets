@@ -6,7 +6,8 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=a=>a[Math.random()*a.leng
 const CATSEQ={eat:'comer',sleep:'sono',play:'brincar',bath:'banho',brush:'escovar',love:'carinho',greet:'oi',ask:'miar',sulk:'deitar',hide:'farejar',
   sit:'sentar',lie:'deitar',groom:'limpar',stretch:'espreguicar',knead:'amassar',look:'observar',curl:'enrolar',hunt:'cacar',jump:'pular',
   rub:'rocar',belly:'barriga',paw:'patinha',near:'pertinho',angry:'bravo',confused:'duvida',crazy:'louco',
-  scratch:'arranhar',tower:'torre',furniture:'movel',box:'caixa',friend:'amizade',tag:'pega',tease:'implicar',shy:'timido'};
+  scratch:'arranhar',planta:'cheirar',objeto:'observar',tv:'sentar',oi_pet:'oi',play_pet:'brincar',
+  espelho:'observar',geladeira:'cheirar',banheira:'cheirar',roupa:'cheirar',sofa:'deitar',alto:'observar',tower:'torre',furniture:'movel',box:'caixa',friend:'amizade',tag:'pega',tease:'implicar',shy:'timido'};
 // Cada ator tem um grupo "root" com a escala do pet; o modelo anda em coordenadas locais (mundo / escala).
 export class CatActor{
   constructor(model,animations){
@@ -74,21 +75,63 @@ const ACT={
  betta:{eat:['Eat'],play:['Run','Flare','Happy'],bath:['Shake','Flare'],brush:['Stretch'],love:['Happy','Flare'],greet:['Wave'],ask:['Wave','Flare'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Flare'],hide:['Idle']},
  seal:{eat:['Eat'],play:['Run','Clap','Happy'],bath:['Shake','Clap'],brush:['Stretch'],love:['Happy','Clap'],greet:['Wave'],ask:['Wave','Clap'],sit:['Idle'],look:['Look_Around'],stretch:['Stretch'],jump:['Happy'],sing:['Clap'],hide:['Idle']}
 };
-// ação '=Clipe' toca direto um clipe que o modelo já tem
-const clipes=(kind,act)=>act[0]==='='?[act.slice(1)]:ACT[kind][act];
+// animações novas (com "+") de cada interação; somam-se às antigas da espécie. Só entra o que o modelo tiver.
+const NOVAS={
+ eat:'Head_Sniff Look_Down',
+ play:'Play_Ready Play_Pounce Play_Swat Play_Roll Play_Tail Play_BunnyKick Hunt_Wiggle Hunt_Pounce Object_Push Play_Dart Swim_Fast',
+ play_pet:'Social_Play Social_Chase Play_Ready',
+ oi_pet:'Social_Nose_Greeting Social_Sniff Social_Approach',
+ bath:'Shake_Body Groom_Body Groom_Face Bubbles',
+ brush:'Groom_Chest Groom_Body Human_Petting Stretch',
+ love:'Human_Petting Human_Rub_Hand Human_Expose_Belly Human_Greeting',
+ greet:'Human_Greeting Human_Notice React_Recognize',
+ ask:'Human_Call Human_Paw_Touch Human_Notice Human_Rub_Glass',
+ sit:'Idle_Sitting Sit_Relaxed Sit_Loaf Idle_Resting',
+ lie:'Lie_Belly Lie_Side Lie_Curl Lie_Stretched Idle_Resting',
+ groom:'Groom_Paw Groom_Face Groom_Chest Groom_Body Groom_HindLeg Scratch_Ear Scratch_Neck',
+ stretch:'Stretch Human_Stretch Yawn',
+ look:'Look_Left Look_Right Look_Up Head_Tilt Head_Listen React_Curious',
+ jump:'Jump Play_Pounce',
+ sing:'Human_Call Bubbles',
+ hide:'React_Fear Lie_Curl',
+ sulk:'React_Annoyed Social_Avoid Lie_Belly Idle_Resting',
+ // móveis e objetos da casa
+ sofa:'Sit_Relaxed Sit_Loaf Lie_Side Lie_Belly Lie_Curl Idle_Resting',
+ tv:'Idle_Sitting Sit_Relaxed Look_Up Head_Tilt React_Excited React_Surprise Idle_Resting',
+ planta:'Object_Sniff Object_Investigate Object_Paw Head_Sniff',
+ objeto:'Object_Investigate Object_Sniff Object_Paw Head_Tilt React_Curious',
+ espelho:'React_Curious Head_Tilt Social_Nose_Greeting React_Confused Human_Rub_Glass',
+ geladeira:'Object_Sniff Head_Sniff Object_Paw Object_Investigate',
+ banheira:'Object_Investigate Look_Down Head_Sniff Object_Sniff',
+ roupa:'Object_Paw Scratch_Surface Object_Sniff Object_Investigate',
+ alto:'Look_Up Idle_Sitting Head_Listen React_Curious'
+};
+// o que fazer quando a espécie não tem nada próprio para a interação
+const PARECIDA={planta:'look',objeto:'look',tv:'sit',sofa:'sit',espelho:'look',geladeira:'look',banheira:'look',roupa:'look',alto:'look',oi_pet:'greet',play_pet:'play'};
+// pausas curtas enquanto está parado
+const PARADO='Blink Slow_Blink Ear_Twitch Look_Left Look_Right Look_Up Tail_Sway Tail_Flick Head_Tilt Head_Listen Body_Adjust Yawn'.split(' ');
 export class ClipActor{
   constructor(kind,model,animations){
     this.kind=kind;this.o=model;this.root=new THREE.Group();this.root.add(model);this.k=1;this.path=[];this.mixer=new THREE.AnimationMixer(model);this.clips={};
     for(const c of animations)this.clips[c.name.slice(c.name.indexOf('_')+1)]=this.mixer.clipAction(c);
     this.cur=null;this.target=null;this.turn=null;this.what=null;this.left=0;this.giro=0;this.alt=0;this.liftTo=0;
+    this.pausa=3+Math.random()*4;this.fila=[];
     this.play('Idle');
   }
+  // lista de clipes de uma ação: '=Clipe' toca direto; as outras juntam os antigos da espécie e os novos
+  clipes(act){
+    if(act[0]==='=')return [act.slice(1)];
+    const L=[...(ACT[this.kind][act]||[]),...(NOVAS[act]||'').split(' ').map(n=>'+'+n)].filter(n=>this.clips[n]);
+    return L.length?L:PARECIDA[act]?this.clipes(PARECIDA[act]):null;
+  }
+  // não repete o mesmo clipe duas vezes seguidas
+  sorteia(L){return rand(L.length>1?L.filter(n=>n!==this.name):L)}
   setScale(k){const x=this.x,z=this.z;this.k=k;this.root.scale.setScalar(k);this.place(x,z)}
   get x(){return this.o.position.x*this.k} get z(){return this.o.position.z*this.k} get yaw(){return this.o.rotation.y}
   place(x,z){this.o.position.x=x/this.k;this.o.position.z=z/this.k}
   lift(y){this.root.position.y=y}
   play(name,once=false){
-    const a=this.clips[name]||this.clips.Idle;
+    const a=this.clips[name]||this.clips.Idle||this.clips['+Idle_Standing'];this.fila=[];
     // mesma animação em laço já tocando: segue do ponto em que está, sem voltar ao começo
     if(a===this.cur&&!once&&a.loop===THREE.LoopRepeat&&a.isRunning()){a.timeScale=1;this.name=name;return}
     a.timeScale=1;a.reset().setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;
@@ -107,12 +150,19 @@ export class ClipActor{
   get arrived(){return !this.target&&this.turn===null}
   face(yaw){this.giro=0;this.target=null;this.turn=yaw;this.what=null;this.play('Idle')}
   perform(act){
-    this.target=this.turn=null;this.giro=0;this.liftTo=0;this.what=act;
+    this.target=this.turn=null;this.giro=0;this.liftTo=0;this.what=act;this.fila=[];
     if(act==='gira'){this.giro=Math.PI*4;return this.play(MOVE[this.kind].walk[0])} // duas voltas no lugar
-    if(act==='sleep'||act==='=Sleep'){this.what='sleep';return this.play('Sleep')}
-    this.play(rand(clipes(this.kind,act)||['Idle']));this.left=this.cycle();
+    if(act==='sleep'||act==='=Sleep'){this.what='sleep';
+      // deita, dorme e de vez em quando se mexe sonhando
+      if(!this.clips['+Sleep_Loop'])return this.play('Sleep');
+      if(!this.clips['+Sleep_Enter'])return this.play('+Sleep_Loop');
+      this.play('+Sleep_Enter',true);this.what='sleep';this.fila=['+Sleep_Loop'];return}
+    this.play(this.sorteia(this.clipes(act)||['Idle']));this.left=this.cycle();
   }
-  idle(){this.giro=0;this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle')}
+  idle(){const dormia=this.what==='sleep';this.giro=0;this.target=this.turn=null;this.liftTo=0;this.what=null;this.play('Idle');
+    if(dormia&&this.clips['+Sleep_Wake']){this.play('+Sleep_Wake',true);this.what='uma'}}
+  // salto para cima de um móvel, banheira ou cama, no tempo que o jogo leva para subir
+  pula(seg){const n=this.clips['+Furniture_Jump']?'+Furniture_Jump':null;if(!n)return;this.what=null;this.play(n,true);this.what='uma';this.cur.timeScale=this.left/seg;this.left=seg}
   update(dt){
     const p=this.o.position,r=this.o.rotation;
     if(this.target){
@@ -124,9 +174,17 @@ export class ClipActor{
       const d=Math.min(this.giro,dt*5.4);r.y=wrap(r.y+d);if((this.giro-=d)<=0){this.what=null;this.play('Idle')}
     }else if(this.turn!==null){
       const d=wrap(this.turn-r.y);r.y+=d*Math.min(1,dt*6);if(Math.abs(d)<.08)this.turn=null;
-    }else if(this.what&&this.what!=='sleep'&&(this.left-=dt)<=0){
-      const list=clipes(this.kind,this.what);
-      if(list){this.play(rand(list));this.left=this.cycle()}else{this.what=null;this.play('Idle')}
+    }else if(this.what==='sleep'){
+      if(this.fila.length){if(!this.cur.isRunning()){const n=this.fila[0];this.play(n);this.what='sleep';this.pausa=6+Math.random()*8}}
+      else if((this.pausa-=dt)<=0&&this.clips['+Sleep_Twitch']){this.play('+Sleep_Twitch',true);this.what='sleep';this.fila=['+Sleep_Loop']}
+    }else if(this.what){
+      if((this.left-=dt)<=0){
+        const list=this.what==='uma'?null:this.clipes(this.what);
+        if(list){this.play(this.sorteia(list));this.left=this.cycle()}else{this.what=null;this.pausa=3+Math.random()*4;this.play('Idle')}
+      }
+    }else if((this.pausa-=dt)<=0){
+      const L=PARADO.map(n=>'+'+n).filter(n=>this.clips[n]);this.pausa=4+Math.random()*6;
+      if(L.length){this.play(rand(L),true);this.what='uma'}
     }
     this.alt+=(this.liftTo-this.alt)*Math.min(1,dt*4);p.y=this.alt;
     this.mixer.update(dt);

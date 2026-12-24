@@ -8,23 +8,23 @@ import {HABITOS,fazHabito,curiosidade,lugar} from './habitos.js';
 // Vontade própria: necessidades + personalidade + acaso. Uma atividade por vez: ir -> (pular) -> virar -> fazer.
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=v=>Math.max(0,Math.min(100,v));
 export const TRAITS={
- dog:{jeito:'Carente e obediente',obey:.95,love:1.5,fun:1.2,quirk:['fetch',3],idle:['sit','look','jump']},
+ dog:{jeito:'Carente e obediente',obey:.95,love:1.5,fun:1.2,quirk:['fetch',3],idle:['lie','groom','sit','look','jump']},
  cat:{jeito:'Independente',obey:.4,love:.6,fun:.8,quirk:['groom',3],idle:['sit','lie','groom','stretch','knead','look','curl','hunt'],
   nomes:{sit:'sentado',lie:'deitado',groom:'se lambendo',stretch:'se espreguiçando',knead:'amassando pãozinho',look:'olhando em volta',curl:'enroladinho',hunt:'caçando algo invisível'}},
- rabbit:{jeito:'Curioso',obey:.7,love:1,fun:1.1,quirk:['explore',4],idle:['sit','look','jump']},
- hamster:{jeito:'Guloso',obey:.75,love:.9,fun:1,food:1.5,quirk:['stash',3],idle:['sit','look','jump']},
- cockatiel:{jeito:'Tagarela',obey:.75,love:1.2,fun:1.1,quirk:['sing',4],idle:['sit','look','sing']},
- bee:{jeito:'Agitada',obey:.7,love:.9,fun:1.3,quirk:['explore',4],idle:['sit','look','sing','stretch']},
- chameleon:{jeito:'Observador',obey:.65,love:.8,fun:.9,quirk:['explore',3],idle:['sit','look','stretch']},
- penguin:{jeito:'Brincalhão',obey:.75,love:1.1,fun:1.2,quirk:['explore',3],idle:['sit','look','stretch']},
- budgie:{jeito:'Cantor',obey:.75,love:1.2,fun:1.2,quirk:['sing',3],idle:['look','sit','sing','stretch']},
- spider:{jeito:'Dançarina',obey:.7,love:1,fun:1.2,quirk:['explore',3],idle:['look','sit','stretch','sing']},
- pony:{jeito:'Leal',obey:.85,love:1.1,fun:1.2,quirk:['explore',2.5],idle:['look','sit','stretch']},
- owl:{jeito:'Sábia',obey:.85,love:1,fun:.9,quirk:['explore',2.5],idle:['look','sit','stretch']},
- seahorse:{jeito:'Sereno',obey:.75,love:1.1,fun:.9,quirk:['explore',2.5],idle:['look','sit','stretch']},
- clownfish:{jeito:'Palhaço',obey:.6,love:1.1,fun:1.3,quirk:['explore',3],idle:['look','stretch','sit']},
- betta:{jeito:'Vaidoso',obey:.6,love:1,fun:1.1,food:.8,quirk:['explore',2.5],idle:['look','stretch','sit']},
- seal:{jeito:'Manhosa',obey:.7,love:1.3,fun:1,food:1.3,quirk:['explore',2],idle:['sit','look','stretch']}
+ rabbit:{jeito:'Curioso',obey:.7,love:1,fun:1.1,quirk:['explore',4],idle:['lie','groom','sit','look','jump']},
+ hamster:{jeito:'Guloso',obey:.75,love:.9,fun:1,food:1.5,quirk:['stash',3],idle:['lie','groom','sit','look','jump']},
+ cockatiel:{jeito:'Tagarela',obey:.75,love:1.2,fun:1.1,quirk:['sing',4],idle:['lie','groom','sit','look','sing']},
+ bee:{jeito:'Agitada',obey:.7,love:.9,fun:1.3,quirk:['explore',4],idle:['lie','groom','sit','look','sing','stretch']},
+ chameleon:{jeito:'Observador',obey:.65,love:.8,fun:.9,quirk:['explore',3],idle:['lie','groom','sit','look','stretch']},
+ penguin:{jeito:'Brincalhão',obey:.75,love:1.1,fun:1.2,quirk:['explore',3],idle:['lie','groom','sit','look','stretch']},
+ budgie:{jeito:'Cantor',obey:.75,love:1.2,fun:1.2,quirk:['sing',3],idle:['lie','groom','look','sit','sing','stretch']},
+ spider:{jeito:'Dançarina',obey:.7,love:1,fun:1.2,quirk:['explore',3],idle:['lie','groom','look','sit','stretch','sing']},
+ pony:{jeito:'Leal',obey:.85,love:1.1,fun:1.2,quirk:['explore',2.5],idle:['lie','groom','look','sit','stretch']},
+ owl:{jeito:'Sábia',obey:.85,love:1,fun:.9,quirk:['explore',2.5],idle:['lie','groom','look','sit','stretch']},
+ seahorse:{jeito:'Sereno',obey:.75,love:1.1,fun:.9,quirk:['explore',2.5],idle:['lie','groom','look','sit','stretch']},
+ clownfish:{jeito:'Palhaço',obey:.6,love:1.1,fun:1.3,quirk:['explore',3],idle:['lie','groom','look','stretch','sit']},
+ betta:{jeito:'Vaidoso',obey:.6,love:1,fun:1.1,food:.8,quirk:['explore',2.5],idle:['lie','groom','look','stretch','sit']},
+ seal:{jeito:'Manhosa',obey:.7,love:1.3,fun:1,food:1.3,quirk:['explore',2],idle:['lie','groom','sit','look','stretch']}
 };
 // a que tipo pertence cada vontade de lazer; o que não está aqui é necessidade e não passa por traço nem humor
 const TIPO={play:['energia'],walk:['explora'],shy:['distancia'],arranhar:['travessura'],torre:['explora'],mesa:['travessura'],sofa:['calma'],caixa:['travessura'],louco:['energia'],
@@ -55,7 +55,7 @@ export class Life{
   }
   start(act){
     if(this.act?.hopped||this.lift>.05){ // primeiro desce da banheira/cama
-      const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;return;
+      const out=this.act?.hopped&&this.act.spot.from;this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:out||{x:this.a.x,z:this.a.z},h:this.lift,next:act};this.act=null;this.ask=null;this.a.pula?.(.7);return;
     }
     this.act={sec:6,...act,phase:'go',left:act.sec??6};
     // cada pet usa um canto da cama, para não dormirem um dentro do outro
@@ -65,7 +65,7 @@ export class Life{
   }
   stop(){this.act=null;this.ask=null;this.exit=null;this.lift=0;this.a.idle();this.wait=rnd(1,3);this.label='parado'}
   finish(){const a=this.act;a.onEnd?.();if(this.act!==a)return;
-    if(a.hopped&&a.spot.from){this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:a.spot.from,h:this.lift,next:null};this.act=null;this.a.idle();return}
+    if(a.hopped&&a.spot.from){this.exit={t:0,from:{x:this.a.x,z:this.a.z},to:a.spot.from,h:this.lift,next:null};this.act=null;this.a.idle();this.a.pula?.(.7);return}
     this.stop()}
 
   // ---- atividades ----
@@ -143,12 +143,12 @@ export class Life{
   social(id){const o=this.vizinho(id==='espia'?9:16);if(!o)return null;const a=this.a,dx=a.x-o.actor.x,dz=a.z-o.actor.z,d=Math.hypot(dx,dz)||1;
     if(id==='espia')return {label:'de olho em '+o.nome,spot:{x:a.x,z:a.z,yaw:Math.atan2(-dx,-dz)},perform:'look',sec:rnd(4,7)};
     if(!o.life.livre)return null;const g=1.2+(a.k+o.actor.k)*1.05,p=nearestFree(o.actor.x+dx/d*g,o.actor.z+dz/d*g);
-    return {label:'cumprimentando '+o.nome,spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},perform:'greet',sec:4,onStart:()=>o.life.recebe(this,'look',12),onBegin:()=>o.life.recebe(this,'greet',4.5),onEnd:()=>{if(this.juntos(o))this.h.laco(o,'cumprimenta')}}}
+    return {label:'cumprimentando '+o.nome,spot:{...p,yaw:Math.atan2(o.actor.x-p.x,o.actor.z-p.z)},perform:'oi_pet',sec:4,onStart:()=>o.life.recebe(this,'look',12),onBegin:()=>o.life.recebe(this,'oi_pet',4.5),onEnd:()=>{if(this.juntos(o))this.h.laco(o,'cumprimenta')}}}
   // ----- atividades a dois: só contam para a amizade se os dois chegarem ao fim juntos -----
   dupla(id,o){
     if(!o||!o.life.livre||o.life===this)return null;const a=this.a,b=o.actor,eu=this.h.who(),dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz)||1,vao=1.15+(a.k+b.k)*1.05;
     const lado=nearestFree(b.x+dx/d*vao,b.z+dz/d*vao),frente={...lado,yaw:Math.atan2(b.x-lado.x,b.z-lado.z)},fim=(f,l)=>()=>{const s=this.s,q=o.life.s;for(const p of [s,q]){p.fun=clamp(p.fun+f);p.love=clamp(p.love+l)}};
-    if(id==='brinca')return {com:o.life,label:'brincando com '+o.nome,spot:frente,perform:'play',sec:6,onStart:()=>o.life.recebe(this,'look',15),onBegin:()=>o.life.recebe(this,'play',6.6,{label:'brincando com '+eu}),onEnd:()=>{if(this.juntos(o)){fim(4,1)();this.h.laco(o,id)}}};
+    if(id==='brinca')return {com:o.life,label:'brincando com '+o.nome,spot:frente,perform:'play_pet',sec:6,onStart:()=>o.life.recebe(this,'look',15),onBegin:()=>o.life.recebe(this,'play_pet',6.6,{label:'brincando com '+eu}),onEnd:()=>{if(this.juntos(o)){fim(4,1)();this.h.laco(o,id)}}};
     if(id==='junto')return {label:'fazendo companhia para '+o.nome,spot:frente,perform:'look',sec:6,onEnd:()=>{if(this.perto(o))this.h.laco(o,id)}};
     if(id==='descansa'){ // os dois vão para o tapete e ficam lado a lado
       const t=lugar('tapete',this),p={...nearestFree(t.x-vao/2,t.z),yaw:.25},q={...nearestFree(p.x+vao,p.z),yaw:-.25};if(Math.hypot(p.x-q.x,p.z-q.z)<vao*.7)return null;
@@ -212,7 +212,7 @@ export class Life{
     add('walk',2,8,()=>this.quirk('explore'));
     // ----- vida própria: hábitos da espécie, objetos da casa, cochilos e os outros pets -----
     for(const x of HABITOS[this.kind]||[])add('h_'+x.id,x.w,x.cd,()=>fazHabito(this,x),x.tipo);
-    add('objeto',1.6,25,()=>{const c=curiosidade(this);return {...c,perform:'look',sec:rnd(4,7)}});
+    add('objeto',1.6,25,()=>{const c=curiosidade(this);return {...c,perform:c.perform||'look',sec:rnd(4,7)}});
     // eventos espontâneos: achar um presente e ensaiar um truque sozinho
     if(this.h.evento('presente'))add('ev_presente',1.6,300,()=>({label:'farejando alguma coisa',spot:lugar('canto',this),perform:'look',sec:2.5,onEnd:()=>{if(this.queue.length)return;const q=this.h.player();
       this.start({label:'achou um presente para você!',spot:{...nearestFree(q.x+rnd(-1.5,1.5),q.z-.5),yaw:0},perform:'greet',sec:4,ask:'🎁',onBegin:()=>this.h.presente(this.a.x,this.a.z+1)})}}),['carinho']);
@@ -289,7 +289,7 @@ export class Life{
         else if(!c.player&&!c.sleeping&&!c.need)return this.stop();
         else this.t0=-1e9}
       if(a.arrived||this.time-this.t0>60){
-        if(c.hop){c.phase='hop';c.k=0;c.from={x:a.x,z:a.z};a.idle()}else{c.phase='face';c.f=0;a.face(c.spot.yaw)}
+        if(c.hop){c.phase='hop';c.k=0;c.from={x:a.x,z:a.z};a.idle();a.pula?.(.8)}else{c.phase='face';c.f=0;a.face(c.spot.yaw)}
       }
     }else if(c.phase==='hop'){
       c.k=Math.min(1,c.k+dt/.8);a.place(c.from.x+(c.spot.x-c.from.x)*c.k,c.from.z+(c.spot.z-c.from.z)*c.k);

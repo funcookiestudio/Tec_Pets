@@ -13,15 +13,15 @@ export const CASA={
   sofa:{n:'Sofá',i:'🛋️',modelo:'sofa',comodo:'sala',d:'Descansa e recupera energia.',area:()=>[-10.9,4.5,2.1,4.3,1.75],sec:14,efeito:{energy:1.1,love:.25},junto:true,w:1.1,cd:100,tipo:['calma'],quer:s=>s.energy<80?1.5:.5,
     pode:k=>!AQUATICOS.has(k),nao:'Prefere água',
     vagas:()=>[-1,1].map((l,i)=>{const z=SOFA.z+l*.98;return {id:'sofa'+i,x:SOFA.x,z,yaw:Math.PI/2,h:SOFA.h,from:nearestFree(-8.9,z+l*.5)}}),
-    jeito:v=>({label:v.s.energy<45?'cochilando no sofá':'descansando no sofá',perform:v.kind==='cat'?(v.s.energy<45?'curl':'lie'):v.s.energy<45?'sleep':'sit',hop:true})},
+    jeito:v=>({label:v.s.energy<45?'cochilando no sofá':'descansando no sofá',perform:v.kind==='cat'?(v.s.energy<45?'curl':'lie'):v.s.energy<45?'sleep':'sofa',hop:true})},
   tv:{n:'TV',i:'📺',modelo:'tv',comodo:'sala',d:'Assiste a um desenho e se diverte.',area:()=>[-2.02,.82,3.7,1.3,2.6],sec:12,efeito:{fun:1.2,energy:.1},junto:true,w:1.1,cd:100,tipo:['objeto','calma'],quer:s=>s.fun<80?1.5:.5,
     pode:()=>true,
     vagas:()=>[[-2.7,4],[-1.35,4.5],[-4.1,4.7],[-3,5.6]].map(([x,z],i)=>({id:'tv'+i,...olha(TV.x,TV.z,nearestFree(x,z))})),
-    jeito:v=>({label:'assistindo TV',perform:'sit'})},
+    jeito:v=>({label:'assistindo TV',perform:'tv'})},
   planta:{n:'Planta',i:'🪴',modelo:['planta','aliena'],comodo:'sala',d:'Cheira, investiga e se acalma.',area:q=>q&&[q.x,q.z,1.2,1.2,1.7+(q.y||0)],sec:7,efeito:{fun:.9,love:.4},w:.9,cd:90,tipo:['objeto'],quer:()=>1,
     pode:()=>true,falta:'Falta a planta',
     vagas:v=>v.h.enfeites().filter(e=>CASA.planta.modelo.includes(e.id)).flatMap(e=>[0,-1.1,1.1].map((dx,i)=>({id:e.id+i,...olha(e.x,e.z,nearestFree(e.x+dx,e.z+(e.z>8?-1:1)*(1+v.a.k)))}))),
-    jeito:v=>v.kind==='bee'?{label:'colhendo néctar',perform:'=Antennae',efeito:{food:1.1,fun:.9}}:['rabbit','hamster','pony'].includes(v.kind)?{label:'beliscando uma folhinha',perform:'eat',efeito:{food:.8,fun:.6}}:{label:'cheirando a planta',perform:'look'}}
+    jeito:v=>v.kind==='bee'?{label:'colhendo néctar',perform:'=Antennae',efeito:{food:1.1,fun:.9}}:['rabbit','hamster','pony'].includes(v.kind)?{label:'beliscando uma folhinha',perform:'eat',efeito:{food:.8,fun:.6}}:{label:'cheirando a planta',perform:'planta'}}
 };
 const ICONE={food:'🍖',energy:'⚡',fun:'🎾',clean:'🫧',love:'💙'};
 const efeitoDe=(id,v)=>({...CASA[id].efeito,...(CASA[id].jeito(v).efeito&&{love:0,...CASA[id].jeito(v).efeito})});
