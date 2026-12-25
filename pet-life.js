@@ -76,6 +76,7 @@ export class Life{
   sleep(forced){const tem=this.h.camas(),ocupa=o=>[o.act,o.exit?.next,...o.queue].map(a=>a?.sleeping&&a.spot.id),cheios=new Set(this.h.others().flatMap(o=>ocupa(o.life)));
     let spot=SPOTS.cama,label='dormindo';
     if(AQUATICOS.has(this.kind)){const d=q=>Math.hypot(q.x-this.a.x,q.z-this.a.z),q=tem.aquarios.filter(q=>!cheios.has(q.id)).sort((a,b)=>d(a)-d(b))[0];if(q){spot=q;label='dormindo no aquário'}}
+    else if(tem.minha&&!cheios.has(tem.minha.id))spot=tem.minha; // a cama da espécie dele
     else if(this.mini&&tem.caminha&&!cheios.has('caminha'))spot=SPOTS.caminha;
     return {label,spot,perform:'sleep',sec:1e9,sleeping:true,hop:true}}
   bath(){return {label:'tomando banho',spot:SPOTS.banheira,hop:true,perform:'bath',sec:6,onBegin:()=>this.h.fx('bubble'),

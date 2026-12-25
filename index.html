@@ -287,8 +287,8 @@ import {ponyClips} from './pony-anim.js';
 import {spiderClips} from './spider-anim.js';
 import {budgieClips} from './budgie-anim.js';
 import {seahorseClips} from './seahorse-anim.js';
-import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree,catProps,camaBlocks} from './house.js';
-import {camaMesh,arrumaCamas,ehAquario,LUGARES,MOVEIS,lugarVago,temPino,AQ} from './camas.js';
+import {ROOMS,LIMIT,roomAt,buildHouse,nearestFree,catProps,camaBlocks,vagaCama} from './house.js';
+import {camaMesh,arrumaCamas,CAMAS,camaEmUso,ehAquario,LUGARES,MOVEIS,lugarVago,temPino,AQ} from './camas.js';
 import {HOURS,newEgg,progress,temp,setTemp,sexOf,left,cracks,stageOf,shellColor} from './egg.js';
 import {syncEgg} from './notify.js';
 import {LEVELS,levelOf,today,remember,addCare,cared,canAdopt,SLOT_LEVEL} from './bond.js';
@@ -401,7 +401,7 @@ let follow=true,viewX=-6,viewZ=5,camX=0,camZ=0,zoom=1,shown='';
 //   pequeno (calopsita, camaleão) 45-50% · muito pequeno (abelha, hamster, peixinho) 33-40%, nunca menos
 const PORTE={pony:1.3,dog:1.05,seal:1.05,penguin:.95,cat:.82,owl:.72,rabbit:.62,chameleon:.58,cockatiel:.55,bee:.55,hamster:.5,betta:.48,clownfish:.48,spider:.46,budgie:.48,seahorse:.52};
 const porte=k=>PORTE[k]??.8,tamanho=d=>BASE*Math.max(.34,porte(d.type)*stageOf(d.born).size); // .34: bebê pequeno continua fácil de ver e tocar
-const BASE=.55,clampX=v=>Math.max(-8,Math.min(8,v)),clampZ=v=>Math.max(-6,Math.min(6,v));
+const BASE=.33,clampX=v=>Math.max(-8,Math.min(8,v)),clampZ=v=>Math.max(-6,Math.min(6,v));
 function showPet(type,cor){
   clearStage();clearHouse();const g=M[type];paint(g.scene,cor);pet=g.scene;pet.position.set(0,0,0);pet.rotation.set(0,0,0);pet.scale.setScalar(1);
   actor=type==='cat'?new CatActor(pet,g.animations):new ClipActor(type,pet,g.animations);
@@ -549,10 +549,25 @@ const playerSpot=()=>({x:viewX,z:viewZ+2});
 // camas que o jogador tem, com a altura certa para este pet boiar no meio da água
 function camasDe(r){
   const b=new THREE.Box3().setFromObject(r.actor.root),meio=(b.max.y+b.min.y)/2-r.actor.root.position.y;
-  return {caminha:temCaminha(save),mesa:Object.values(save.aq||{}).includes('mesa'),aquarios:Object.entries(save.aq||{}).filter(([id,l])=>ehAquario(id)&&LUGARES[l]&&save.inv.includes(id)).map(([id,l])=>{const q=LUGARES[l];return {id,lugar:l,x:q.x,z:q.z,yaw:0,h:q.h+.6*AQ-meio,from:q.from}})};
+  return {minha:camasPet[r.d.type],caminha:temCaminha(save),mesa:Object.values(save.aq||{}).includes('mesa'),aquarios:Object.entries(save.aq||{}).filter(([id,l])=>ehAquario(id)&&LUGARES[l]&&save.inv.includes(id)).map(([id,l])=>{const q=LUGARES[l];return {id,lugar:l,x:q.x,z:q.z,yaw:0,h:q.h+.6*AQ-meio,from:q.from}})};
 }
 // o enfeite que está em cima de um móvel sai do lugar dele no chão
-function arruma(){save.aq??={};decorate(house.group,save.inv.filter(id=>!save.aq[id]));arrumaCamas(house.group,save.inv,save.aq,id=>{const m=decorMesh(id);m.scale.setScalar(MESA[id]);return m},!!valido(save,'caminha'));camaBlocks(temCaminha(save));arrumaMoveis(house,save)}
+// cama de cada espécie que mora na casa; as maiores escolhem lugar primeiro
+let camasPet={};
+function lugaresDasCamas(){
+  const antes=camasPet,ocupadas=[];camasPet={};
+  const usar=[...new Set(save.pets.map(d=>d.type))].map(sp=>[sp,camaEmUso(save,sp)]).filter(([,id])=>id).sort((a,b)=>CAMAS[b[1]].w*CAMAS[b[1]].d-CAMAS[a[1]].w*CAMAS[a[1]].d);
+  for(const [sp,id] of usar){const c=CAMAS[id],rot=c.rot||0,vira=!!rot,cd=Math.max(c.d,2*(c.pz+.55));let k,q; // cd: conta o pet que dorme na porta (iglu)
+    for(k of [1,.85,.72,.6]){q=vagaCama((vira?cd:c.w)*k,(vira?c.w:cd)*k,ocupadas);if(q)break} // casa cheia: a cama entra um pouco menor
+    if(!q)continue;const w=(vira?cd:c.w)*k,d=(vira?c.w:cd)*k;ocupadas.push([q.x,q.z,w,d]);
+    const velha=antes[sp],x=q.x+(vira?c.pz:c.px)*k,z=q.z+(vira?-c.px:c.pz)*k;
+    camasPet[sp]=velha?.id===id&&velha.cx===q.x&&velha.cz===q.z&&velha.k===k?velha:{id,cx:q.x,cz:q.z,k,rot,x,z,yaw:0,h:c.h*k,from:{x:q.x,z:q.z+d/2+.7}}}
+  // quem estava numa cama que saiu do lugar acorda
+  const vivas=new Set(Object.values(camasPet)),velhas=new Set(Object.values(antes).filter(s=>!vivas.has(s)));
+  for(const r of residents){r.life.queue=r.life.queue.filter(q=>!velhas.has(q.spot));if(velhas.has(r.life.act?.spot))r.life.stop()}
+  return ocupadas;
+}
+function arruma(){save.aq??={};decorate(house.group,save.inv.filter(id=>!save.aq[id]));arrumaCamas(house.group,save.inv,save.aq,id=>{const m=decorMesh(id);m.scale.setScalar(MESA[id]);return m},!!valido(save,'caminha'),(ocupadas=>(camaBlocks(temCaminha(save),ocupadas),camasPet))(lugaresDasCamas()));arrumaMoveis(house,save)}
 house.aoCarregar(()=>{if(save?.inv)arrumaMoveis(house,save)});
 // troca o aquário de lugar; se o lugar já tem outro, os dois trocam
 function poeAquario(id,lugar){
@@ -710,6 +725,7 @@ function info(){
   }else if(it.c==='cor'){
     if((P.cor||'orig')===it.cor){label='É a cor atual';b.disabled=true;price=0}else if(P.rara===it.cor){price=0;label='Voltar à cor de nascença';text='A cor com que nasceu. É dele para sempre.'}else if(it.raro){price=0;if(PREVIA)label='🧪 Pintar grátis (teste)';else{label='🔒 Só nasce de ovo';b.disabled=true}}else label=it.p?`Pintar · ${it.p} 🪙`:'Voltar à cor original';
   }else if(ehMovel(sel)&&owned(sel,it)){price=0;const on=valido(save,it.lugar)===sel;label=on?(it.lugar==='cadeira'||it.lugar==='caminha'?'Guardar':'Voltar ao original'):'Usar em casa';text=on?`✔ Está ${{sala:'na sala',quarto:'no quarto',cozinha:'na cozinha',banho:'no banheiro'}[ondeFica(sel)]}. ${it.d}`:'📦 Guardado. '+it.d
+  }else if(it.cama&&owned(sel,it)){price=0;const on=camaEmUso(save,it.sp)===sel;label=on?'Guardar':'Usar em casa';text=(on?'✔ Está em casa. ':'📦 Guardada. ')+it.d
   }else if(owned(sel,it)){
     price=0;const on=it.c==='toy'?save.toy===sel:P.wear?.[it.c]===sel;
     if(it.c==='cama'&&ehAquario(sel)){const K=$('shopKinds');K.hidden=false;botoesLugar(K,sel,()=>{drawShop()});text=save.aq[sel]?'Toque em outro lugar para mover.':'📦 Está guardado. Escolha um lugar, ou toque no móvel dentro da casa.';const vago=lugarVago(save.aq);label=save.aq[sel]?'Guardar':vago?'Colocar: '+LUGARES[vago].n:'Escolha um lugar acima';b.disabled=!save.aq[sel]&&!vago}
@@ -729,7 +745,7 @@ function drawShop(){
     b.onclick=()=>{sel=choice=k;if(kind==='rescue')story=STORIES[Math.random()*STORIES.length|0];drawShop();loadPreview();beep(p.pitch)};$('shopGrid').append(b);
   }
   else for(const[id,it]of itemsOf(tab)){
-    const tag=it.c==='racao'||it.c==='petisco'?`${it.p} 🪙${save.pantry[id]?` · ×${save.pantry[id]}`:''}`:it.c==='cor'?((P.cor||'orig')===it.cor?'✔ Atual':P.rara===it.cor?'De nascença':it.raro?(PREVIA?'🧪 ':'🔒 ')+NIVEIS[it.nivel][0]:it.p?`${it.p} 🪙`:'Grátis'):it.c==='vacina'?(P.vac[id]>Date.now()?'✔ Em dia':`${it.p} 🪙`):ehMovel(id)&&valido(save,it.lugar)===id?'✔ Em casa':owned(id,it)?'✔ Seu':it.lv!==undefined?'🔒 Vínculo':`${it.p} 🪙`;
+    const tag=it.c==='racao'||it.c==='petisco'?`${it.p} 🪙${save.pantry[id]?` · ×${save.pantry[id]}`:''}`:it.c==='cor'?((P.cor||'orig')===it.cor?'✔ Atual':P.rara===it.cor?'De nascença':it.raro?(PREVIA?'🧪 ':'🔒 ')+NIVEIS[it.nivel][0]:it.p?`${it.p} 🪙`:'Grátis'):it.c==='vacina'?(P.vac[id]>Date.now()?'✔ Em dia':`${it.p} 🪙`):ehMovel(id)&&valido(save,it.lugar)===id||it.cama&&camaEmUso(save,it.sp)===id?'✔ Em casa':owned(id,it)?'✔ Seu':it.lv!==undefined?'🔒 Vínculo':`${it.p} 🪙`;
     const b=document.createElement('button');b.className=id===sel?'on':'';b.innerHTML=`<span>${it.i}</span>${it.n}<small>${tag}</small>`;b.onclick=()=>{sel=id;drawShop();tryOn()};$('shopGrid').append(b);
   }
   info();
@@ -745,8 +761,9 @@ $('shopBuy').onclick=()=>{
   else if(it.c==='cor'){if((P.cor||'orig')!==it.cor&&(P.rara===it.cor||(it.raro?PREVIA:pay()))){P.cor=it.cor;remember(P,'Pintura nova: '+CORES[it.cor].n);say(`${P.name} ficou lindo!`)}}
   else if(it.c==='vacina'){if(pay()){P.vac[sel]=Math.max(Date.now(),P.vac[sel]||0)+it.dias*864e5;remember(P,'Vacina: '+it.n);say(P.name+' vacinado!')}}
   else{
-    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(ehMovel(sel)){(save.mov??={})[it.lugar]=sel;say(`${it.n} entregue ${{sala:'na sala',quarto:'no quarto',cozinha:'na cozinha',banho:'no banheiro'}[ondeFica(sel)]}! 🚚`)}else if(ehAquario(sel)){const l=lugarVago(save.aq??={});if(l){save.aq[sel]=l;say(`${it.n} foi para: ${LUGARES[l].n}`)}else say(it.n+' guardado: os lugares estão cheios')}else if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
+    if(!owned(sel,it)){if(it.lv!==undefined||!pay())return;save.inv.push(sel);say('Comprado: '+it.n);if(it.cama){(save.camaPet??={})[it.sp]=sel;say(`${it.n} foi para a casa!`)}else if(ehMovel(sel)){(save.mov??={})[it.lugar]=sel;say(`${it.n} entregue ${{sala:'na sala',quarto:'no quarto',cozinha:'na cozinha',banho:'no banheiro'}[ondeFica(sel)]}! 🚚`)}else if(ehAquario(sel)){const l=lugarVago(save.aq??={});if(l){save.aq[sel]=l;say(`${it.n} foi para: ${LUGARES[l].n}`)}else say(it.n+' guardado: os lugares estão cheios')}else if(it.c==='toy'&&!it.sp)save.toy=sel;else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=sel}}
     else if(ehMovel(sel)){save.mov??={};if(valido(save,it.lugar)===sel)delete save.mov[it.lugar];else save.mov[it.lugar]=sel}
+    else if(it.cama){save.camaPet??={};if(camaEmUso(save,it.sp)===sel)delete save.camaPet[it.sp];else save.camaPet[it.sp]=sel}
     else if(ehAquario(sel))poeAquario(sel,save.aq[sel]?null:lugarVago(save.aq));
     else if(it.c==='toy')save.toy=save.toy===sel?null:sel;
     else if(it.c==='hat'||it.c==='cloth'){P.wear??={};P.wear[it.c]=P.wear[it.c]===sel?null:sel}
@@ -1128,7 +1145,7 @@ function resize(){
 }
 addEventListener('resize',resize);
 const TILT=.66; // ~38° olhando de cima
-const perto=()=>follow&&P?.type?.7+.3*Math.min(1,porte(P.type)):1; // chega mais perto dos pequenos
+const perto=()=>follow&&P?.type?.56+.26*Math.min(1,porte(P.type)):1; // chega mais perto dos pequenos
 let perto_=1,desX=0,desY=0;const dist=()=>(cam.aspect<1?Math.min(40,13/cam.aspect):23)*zoom*(perto_+=(perto()-perto_)*.05);
 function frameCamera(){
   if(mode==='shop'){const w=innerWidth,h=innerHeight;let ox,oy,d;

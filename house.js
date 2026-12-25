@@ -14,7 +14,7 @@ export const SPOTS={
  cama:{x:-9,z:-5.65,yaw:0,h:1.39,from:{x:-8.4,z:-3.7}}, // em cima da manta; sobe pelos pés da cama
  caminha:{id:'caminha',x:-4.4,z:-8.95,yaw:0,h:.53,from:{x:-4.4,z:-7.3}}, // só cabe um pet pequeno por vez
  pote:{x:7,z:4.6,yaw:0},
- banheira:{x:7.5,z:-6.3,yaw:0,h:.45,from:{x:4.4,z:-5.4}},
+ banheira:{x:7.5,z:-6.3,yaw:0,h:.62,from:{x:4.4,z:-5.4}},
  bola:{x:-5,z:5.5,yaw:0},
  tapete:{x:-6,z:5,yaw:0},
  esconderijo:{x:10.3,z:8.4,yaw:2.4},
@@ -29,7 +29,19 @@ function block(x,z,w,d,pad=.55){for(let j=0;j<D;j++)for(let i=0;i<W;i++)if(Math.
 // enfeites sólidos entram e saem do mapa de caminhos conforme o que o jogador tem
 let base=null,decoList=[],gatoList=[],camaList=[],movelList=[];
 const remap=()=>{base??=blocked.slice();blocked.set(base);for(const[x,z,w,d]of[...decoList,...gatoList,...camaList,...movelList])block(x,z,w,d,.4)};
-export const camaBlocks=tem=>{camaList=tem?[[-4.4,-9,1.85,1.48]]:[];remap()};
+export const camaBlocks=(tem,pets=[])=>{camaList=[...(tem?[[-4.4,-9,1.85,1.48]]:[]),...pets];remap()};
+// onde cabe uma cama de pet (largura w, fundo d): primeiro o quarto, depois a sala; devolve o centro ou null
+const FIXOS=[[-9,-7.2,4.44,5.18],[-8.4,-3.7,1.4,1.4],[-6.05,-9.2,1.11,1.11],[-1.75,-9.05,2.96,1.48],[-4.4,-9,1.85,1.48],[-2.4,-2.7,1.7,1.7],
+  [-10.92,4.5,1.85,4.07],[-7,3,2.22,1.14],[-2.02,.82,3.7,1.11],[-10.7,8.6,.7,.7],[-10.2,.95,2.96,1.48],[-9.25,2.2,1.25,1.25],[-.9,7.8,1.5,1.6],[-5,5.5,1,1],
+  [-6,0,4,3],[-.4,-5,1.6,4],[-.4,5,1.6,4]]; // as três últimas deixam as portas livres
+const AREAS=[{x0:-11.7,x1:-.5,z0:-9.6,z1:-.6,a:[-4,-6]},{x0:-11.7,x1:-.5,z0:.6,z1:9.8,a:[-4,6.8]}];
+export function vagaCama(w,d,ocupadas){
+  const usados=[...FIXOS,...decoList,...ocupadas],livre=(x,z)=>usados.every(([ux,uz,uw,ud])=>Math.abs(x-ux)>=(w+uw)/2+.1||Math.abs(z-uz)>=(d+ud)/2+.1);
+  for(const A of AREAS){let m=null,best=1e9;
+    for(let x=A.x0+w/2;x<=A.x1-w/2;x+=.25)for(let z=A.z0+d/2;z<=A.z1-d/2;z+=.25){const q=Math.hypot(x-A.a[0],z-A.a[1]);if(q<best&&livre(x,z)){best=q;m={x,z}}}
+    if(m)return m}
+  return null;
+}
 export const movelBlocks=list=>{movelList=list;remap()};
 export function decoBlocks(list){decoList=list;remap()}
 // lugares do gato: x,z = onde ele fica; h = altura; dx,dz = lado por onde chega
